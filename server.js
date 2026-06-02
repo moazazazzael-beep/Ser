@@ -51,7 +51,8 @@ app.post('/register', async (req, res) => {
     const { email, password } = req.body;
     try {
         const hash = await bcrypt.hash(password, 10);
-        await db.query("INSERT INTO bots (client_id, client_name, password, prompt) VALUES ($1, $2, $3, $4)", 
+        // تم إضافة is_active: false افتراضياً
+        await db.query("INSERT INTO bots (client_id, client_name, password, prompt, is_active) VALUES ($1, $2, $3, $4, false)", 
             [email, email, hash, "أنت مساعد ذكي."]);
         res.redirect('/login');
     } catch (err) { 
@@ -60,12 +61,18 @@ app.post('/register', async (req, res) => {
     }
 });
 
-// مسار تسجيل الدخول
+// مسار تسجيل الدخول (تم تعديله للتحقق من حالة التفعيل)
 app.post('/login', async (req, res) => {
     const { email, password } = req.body;
     try {
         const result = await db.query("SELECT * FROM bots WHERE client_id = $1", [email]);
         if (result.rows[0] && await bcrypt.compare(password, result.rows[0].password)) {
+            
+            // تحقق من التفعيل
+            if (!result.rows[0].is_active) {
+                return res.send("❌ حسابك غير مفعل بعد، يرجى التواصل مع الإدارة للتفعيل.");
+            }
+
             req.session.user = { id: email };
             if (result.rows[0].is_admin === true) {
                 res.redirect('/admin-panel');
@@ -87,6 +94,16 @@ app.get('/admin-panel', isAdmin, async (req, res) => {
         res.render('admin_view', { bots: await admin.getAllBots() });
     } catch (err) {
         res.status(500).send("خطأ في جلب بيانات البوتات.");
+    }
+});
+
+// مسار التفعيل الجديد (احترافي)
+app.post('/activate-client', isAdmin, async (req, res) => {
+    try {
+        await db.query("UPDATE bots SET is_active = true WHERE client_id = $1", [req.body.id]);
+        res.redirect('/admin-panel');
+    } catch (err) {
+        res.status(500).send("خطأ أثناء تفعيل الحساب.");
     }
 });
 
