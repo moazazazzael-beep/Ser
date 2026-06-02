@@ -3,77 +3,295 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NexaWeb | لوحة القيادة الذكية</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <title>NexaBot | لوحة التحكم</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <style>
-        :root { --primary: #3b82f6; --bg: #0f172a; --card: rgba(30, 41, 59, 0.7); }
-        body { background: radial-gradient(circle at top right, #1e293b, #0f172a); color: #f8fafc; min-height: 100vh; font-family: 'Segoe UI', sans-serif; }
-        
-        .glass-card { 
-            background: var(--card); backdrop-filter: blur(20px); 
-            border: 1px solid rgba(255,255,255,0.1); border-radius: 25px; 
-            padding: 2.5rem; box-shadow: 0 10px 40px rgba(0,0,0,0.5); 
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --blue: #3b82f6;
+            --blue-dark: #1d4ed8;
+            --blue-glow: rgba(59,130,246,0.35);
+            --green: #22c55e;
+            --red: #ef4444;
+            --bg: #060d1a;
+            --surface: #0d1b2e;
+            --border: rgba(59,130,246,0.15);
+            --text: #e2e8f0;
+            --muted: #64748b;
         }
-        
-        h2 { font-weight: 800; background: linear-gradient(to right, #60a5fa, #3b82f6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-        
-        .form-control { background: #020617 !important; border: 1px solid #334155; color: #fff !important; border-radius: 15px; padding: 15px; }
-        .form-control:focus { border-color: var(--primary); box-shadow: 0 0 10px rgba(59, 130, 246, 0.2); }
-        
-        .btn-primary { background: linear-gradient(135deg, #3b82f6, #2563eb); border: none; padding: 14px; border-radius: 15px; font-weight: 700; transition: 0.4s; }
-        .btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(59, 130, 246, 0.4); }
-        
-        .qr-frame { 
-            border: 2px solid #334155; border-radius: 25px; padding: 20px; 
-            background: #fff; transition: 0.3s;
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Cairo', sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
         }
-        
-        .status-pulse { width: 12px; height: 12px; background: #22c55e; border-radius: 50%; display: inline-block; box-shadow: 0 0 10px #22c55e; }
+
+        /* ===== BACKGROUND ===== */
+        .bg-grid {
+            position: fixed; inset: 0; z-index: 0;
+            background-image:
+                linear-gradient(rgba(59,130,246,0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(59,130,246,0.04) 1px, transparent 1px);
+            background-size: 50px 50px;
+        }
+        .bg-blob {
+            position: fixed; z-index: 0; border-radius: 50%;
+            filter: blur(100px); pointer-events: none;
+        }
+        .bg-blob-1 { width: 500px; height: 500px; background: rgba(59,130,246,0.08); top: -150px; right: -150px; }
+        .bg-blob-2 { width: 400px; height: 400px; background: rgba(34,197,94,0.05); bottom: -100px; left: -100px; }
+
+        /* ===== LAYOUT ===== */
+        .wrapper { position: relative; z-index: 1; max-width: 720px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+
+        /* ===== HEADER ===== */
+        .header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 2.5rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid var(--border);
+        }
+        .logo {
+            display: flex; align-items: center; gap: 0.75rem;
+        }
+        .logo-icon {
+            width: 42px; height: 42px; border-radius: 12px;
+            background: linear-gradient(135deg, var(--blue), var(--blue-dark));
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.1rem; box-shadow: 0 0 20px var(--blue-glow);
+        }
+        .logo-text { font-size: 1.3rem; font-weight: 900; color: #fff; letter-spacing: -0.5px; }
+        .logo-sub { font-size: 0.72rem; color: var(--muted); font-weight: 400; }
+
+        .btn-logout {
+            display: flex; align-items: center; gap: 0.5rem;
+            padding: 0.5rem 1.1rem; border-radius: 10px;
+            border: 1px solid rgba(239,68,68,0.3);
+            color: #fca5a5; background: rgba(239,68,68,0.08);
+            font-family: 'Cairo', sans-serif; font-size: 0.82rem; font-weight: 600;
+            cursor: pointer; text-decoration: none;
+            transition: all 0.2s;
+        }
+        .btn-logout:hover {
+            background: rgba(239,68,68,0.18);
+            border-color: rgba(239,68,68,0.5);
+            color: #fff;
+        }
+
+        /* ===== CARD ===== */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 2rem;
+            margin-bottom: 1.5rem;
+            position: relative;
+            overflow: hidden;
+            animation: fadeUp 0.5s ease both;
+        }
+        .card::before {
+            content: '';
+            position: absolute; top: 0; left: 0; right: 0; height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(59,130,246,0.4), transparent);
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ===== STATUS BADGE ===== */
+        .status-bar {
+            display: flex; align-items: center; gap: 0.75rem;
+            margin-bottom: 1.5rem;
+            padding: 0.75rem 1rem;
+            background: rgba(34,197,94,0.07);
+            border: 1px solid rgba(34,197,94,0.2);
+            border-radius: 12px;
+        }
+        .pulse-dot {
+            width: 10px; height: 10px; border-radius: 50%;
+            background: var(--green);
+            box-shadow: 0 0 0 0 rgba(34,197,94,0.4);
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%   { box-shadow: 0 0 0 0 rgba(34,197,94,0.5); }
+            70%  { box-shadow: 0 0 0 8px rgba(34,197,94,0); }
+            100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); }
+        }
+        .status-text { font-size: 0.88rem; font-weight: 700; color: #86efac; }
+
+        /* ===== QR SECTION ===== */
+        .qr-card { text-align: center; animation-delay: 0.1s; }
+        .qr-title { font-size: 1.1rem; font-weight: 700; color: #fff; margin-bottom: 0.4rem; }
+        .qr-sub { font-size: 0.82rem; color: var(--muted); margin-bottom: 1.5rem; }
+        .qr-frame {
+            display: inline-block;
+            padding: 14px; background: #fff;
+            border-radius: 18px;
+            box-shadow: 0 0 40px var(--blue-glow);
+            animation: qrGlow 3s ease-in-out infinite;
+        }
+        @keyframes qrGlow {
+            0%, 100% { box-shadow: 0 0 30px var(--blue-glow); }
+            50%       { box-shadow: 0 0 60px rgba(59,130,246,0.5); }
+        }
+        .qr-frame img { width: 220px; display: block; border-radius: 8px; }
+        .qr-hint {
+            margin-top: 1.25rem; font-size: 0.8rem; color: var(--muted);
+            display: flex; align-items: center; justify-content: center; gap: 0.4rem;
+        }
+        .refresh-bar {
+            margin-top: 1.25rem; height: 3px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 99px; overflow: hidden;
+        }
+        .refresh-bar-inner {
+            height: 100%; width: 100%;
+            background: linear-gradient(90deg, var(--blue), #60a5fa);
+            transform-origin: right;
+            animation: shrink 5s linear forwards;
+        }
+        @keyframes shrink { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+        /* ===== FORM ===== */
+        .section-label {
+            font-size: 0.72rem; font-weight: 700; letter-spacing: 1px;
+            color: var(--muted); text-transform: uppercase; margin-bottom: 0.6rem;
+        }
+        .field { margin-bottom: 1.4rem; }
+        .field label { display: block; font-size: 0.88rem; font-weight: 600; color: #94a3b8; margin-bottom: 0.5rem; }
+
+        textarea, input[type="url"] {
+            width: 100%; background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border); border-radius: 12px;
+            color: var(--text); font-family: 'Cairo', sans-serif;
+            font-size: 0.9rem; padding: 0.85rem 1rem;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            resize: vertical;
+        }
+        textarea:focus, input[type="url"]:focus {
+            outline: none;
+            border-color: rgba(59,130,246,0.5);
+            box-shadow: 0 0 0 3px rgba(59,130,246,0.1);
+        }
+        textarea::placeholder, input::placeholder { color: #334155; }
+
+        .input-icon-wrap { position: relative; }
+        .input-icon-wrap i {
+            position: absolute; top: 50%; transform: translateY(-50%);
+            right: 1rem; color: var(--muted); font-size: 0.85rem;
+        }
+        .input-icon-wrap input { padding-right: 2.5rem; }
+
+        /* ===== BUTTON ===== */
+        .btn-save {
+            width: 100%; padding: 0.9rem;
+            background: linear-gradient(135deg, var(--blue), var(--blue-dark));
+            border: none; border-radius: 12px;
+            color: #fff; font-family: 'Cairo', sans-serif;
+            font-size: 0.95rem; font-weight: 700;
+            cursor: pointer; position: relative; overflow: hidden;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 4px 20px var(--blue-glow);
+        }
+        .btn-save:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(59,130,246,0.5);
+        }
+        .btn-save:active { transform: translateY(0); }
+        .btn-save .btn-shine {
+            position: absolute; top: 0; left: -100%;
+            width: 60%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
+            transition: left 0.5s;
+        }
+        .btn-save:hover .btn-shine { left: 150%; }
+
+        /* ===== DIVIDER ===== */
+        .divider {
+            display: flex; align-items: center; gap: 1rem;
+            margin-bottom: 1.4rem; color: var(--muted); font-size: 0.78rem;
+        }
+        .divider::before, .divider::after {
+            content: ''; flex: 1; height: 1px;
+            background: var(--border);
+        }
     </style>
 </head>
-<body class="py-5">
-    <div class="container" style="max-width: 650px;">
-        <div class="d-flex justify-content-between align-items-center mb-5">
-            <div>
-                <h2 class="m-0"><i class="fas fa-microchip"></i> NexaWeb</h2>
-                <p class="text-secondary small m-0">مرحباً بعودتك، مدير النظام</p>
+<body>
+    <div class="bg-grid"></div>
+    <div class="bg-blob bg-blob-1"></div>
+    <div class="bg-blob bg-blob-2"></div>
+
+    <div class="wrapper">
+        <!-- Header -->
+        <div class="header">
+            <div class="logo">
+                <div class="logo-icon"><i class="fas fa-robot" style="color:#fff;"></i></div>
+                <div>
+                    <div class="logo-text">NexaBot</div>
+                    <div class="logo-sub">لوحة التحكم</div>
+                </div>
             </div>
-            <a href="/logout" class="btn btn-outline-danger btn-sm rounded-pill px-4"><i class="fas fa-sign-out-alt"></i> تسجيل الخروج</a>
+            <a href="/logout" class="btn-logout">
+                <i class="fas fa-sign-out-alt"></i>
+                خروج
+            </a>
         </div>
 
         <% if (qr) { %>
-            <div class="glass-card text-center animate__animated animate__fadeIn">
-                <h4 class="mb-4"><i class="fas fa-qrcode text-primary"></i> ربط جهاز الواتساب</h4>
-                <div class="qr-frame d-inline-block shadow-lg">
-                    <img src="<%= qr %>" alt="QR Code" style="width: 260px;">
-                </div>
-                <p class="mt-4 text-secondary">يرجى مسح الرمز باستخدام واتساب <br> (الأجهزة المرتبطة > ربط جهاز)</p>
-                <div class="spinner-grow text-primary mt-2" role="status"></div>
+        <!-- QR Mode -->
+        <div class="card qr-card">
+            <div class="qr-title"><i class="fas fa-qrcode" style="color:var(--blue);margin-left:0.4rem;"></i>ربط واتساب</div>
+            <div class="qr-sub">امسح الكود من تطبيق واتساب ← الأجهزة المرتبطة ← ربط جهاز</div>
+            <div class="qr-frame">
+                <img src="<%= qr %>" alt="QR Code">
             </div>
-            <script>setTimeout(() => { location.reload(); }, 5000);</script>
+            <div class="qr-hint">
+                <i class="fas fa-sync-alt fa-spin" style="color:var(--blue);"></i>
+                يتجدد الكود تلقائياً كل 5 ثوانٍ
+            </div>
+            <div class="refresh-bar"><div class="refresh-bar-inner"></div></div>
+        </div>
+        <script>setTimeout(() => location.reload(), 5000);</script>
+
         <% } else { %>
-            <div class="glass-card animate__animated animate__fadeInUp">
-                <div class="d-flex align-items-center mb-4 gap-2">
-                    <span class="status-pulse"></span>
-                    <h5 class="m-0 text-success">البوت يعمل الآن بنجاح!</h5>
-                </div>
-                
-                <form action="/update-bot-settings" method="POST">
-                    <div class="mb-4">
-                        <label class="form-label text-secondary">شخصية البوت (System Prompt)</label>
-                        <textarea name="prompt" class="form-control" rows="5" placeholder="أنت مساعد ذكي لـ NexaWeb..."><%= botData.prompt %></textarea>
-                    </div>
-                    <div class="mb-4">
-                        <label class="form-label text-secondary">رابط قاعدة المعرفة (Google Sheet)</label>
-                        <div class="input-group">
-                            <span class="input-group-text bg-dark border-0 text-secondary"><i class="fas fa-link"></i></span>
-                            <input type="url" name="sheet_url" class="form-control" value="<%= botData.sheet_url || '' %>" placeholder="https://docs.google.com/spreadsheets/...">
-                        </div>
-                    </div>
-                    <button type="submit" class="btn btn-primary w-100"><i class="fas fa-save me-2"></i> حفظ الإعدادات</button>
-                </form>
+        <!-- Connected Mode -->
+        <div class="card" style="animation-delay:0s;">
+            <div class="status-bar">
+                <div class="pulse-dot"></div>
+                <div class="status-text">البوت متصل ويعمل بنجاح</div>
             </div>
+
+            <div class="divider">إعدادات البوت</div>
+
+            <form action="/update-bot-settings" method="POST">
+                <div class="field">
+                    <label><i class="fas fa-brain" style="color:var(--blue);margin-left:0.4rem;"></i>شخصية البوت</label>
+                    <textarea name="prompt" rows="5" placeholder="مثال: أنت مساعد ذكي لشركة NexaWeb، تجيب باحترافية وإيجاز..."><%= botData.prompt %></textarea>
+                </div>
+
+                <div class="field">
+                    <label><i class="fas fa-table" style="color:var(--blue);margin-left:0.4rem;"></i>رابط قاعدة المعرفة</label>
+                    <div class="input-icon-wrap">
+                        <i class="fas fa-link"></i>
+                        <input type="url" name="sheet_url" value="<%= botData.sheet_url || '' %>" placeholder="https://docs.google.com/spreadsheets/...">
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-save">
+                    <span class="btn-shine"></span>
+                    <i class="fas fa-save" style="margin-left:0.5rem;"></i>
+                    حفظ الإعدادات
+                </button>
+            </form>
+        </div>
         <% } %>
     </div>
 </body>
