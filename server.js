@@ -18,24 +18,35 @@ app.use(express.static('public'));
 app.use(session({
     secret: process.env.SESSION_SECRET || 'nexa-secret-key-2026',
     resave: false,
-    saveUninitialized: false
+    saveUninitialized: false,
+    cookie: { secure: false } // اجعلها true إذا كنت تستخدم HTTPS
 }));
 
-const isAuthenticated = (req, res, next) => req.session.user ? next() : res.redirect('/login');
+// دالة للتحقق من تسجيل الدخول
+const isAuthenticated = (req, res, next) => {
+    if (req.session.user) next();
+    else res.redirect('/login');
+};
 
+// دالة للتحقق من الصلاحيات (Admin)
 async function isAdmin(req, res, next) {
     if (!req.session.user) return res.redirect('/login');
     try {
         const result = await db.query("SELECT is_admin FROM bots WHERE client_id = $1", [req.session.user.id]);
         if (result.rows[0]?.is_admin) next();
         else res.status(403).send("🚫 عذراً، هذه الصفحة للمدراء فقط.");
-    } catch (e) { res.status(500).send("خطأ في الخادم."); }
+    } catch (e) { 
+        console.error(e);
+        res.status(500).send("خطأ داخلي في الخادم."); 
+    }
 }
 
+// مسارات الصفحة الرئيسية
 app.get('/', (req, res) => res.render('index'));
 app.get('/login', (req, res) => res.render('login'));
 app.get('/register', (req, res) => res.render('register'));
 
+// مسار التسجيل
 app.post('/register', async (req, res) => {
     const { email, password } = req.body;
     try {
@@ -43,27 +54,40 @@ app.post('/register', async (req, res) => {
         await db.query("INSERT INTO bots (client_id, client_name, password, prompt) VALUES ($1, $2, $3, $4)", 
             [email, email, hash, "أنت مساعد ذكي."]);
         res.redirect('/login');
-    } catch (err) { res.send("⚠️ خطأ: المستخدم موجود بالفعل أو بيانات ناقصة."); }
-});
-
-app.post('/login', async (req, res) => {
-    const { email, password } = req.body;
-    const result = await db.query("SELECT * FROM bots WHERE client_id = $1", [email]);
-    
-    if (result.rows[0] && await bcrypt.compare(password, result.rows[0].password)) {
-        req.session.user = { id: email };
-        if (result.rows[0].is_admin === true) {
-            res.redirect('/admin-panel');
-        } else {
-            res.redirect('/dashboard');
-        }
-    } else { 
-        res.send("❌ بيانات الدخول غير صحيحة."); 
+    } catch (err) { 
+        console.error(err);
+        res.send("⚠️ خطأ: المستخدم موجود بالفعل أو بيانات ناقصة."); 
     }
 });
 
+// مسار تسجيل الدخول
+app.post('/login', async (req, res) => {
+    const { email, password } = req.body;
+    try {
+        const result = await db.query("SELECT * FROM bots WHERE client_id = $1", [email]);
+        if (result.rows[0] && await bcrypt.compare(password, result.rows[0].password)) {
+            req.session.user = { id: email };
+            if (result.rows[0].is_admin === true) {
+                res.redirect('/admin-panel');
+            } else {
+                res.redirect('/dashboard');
+            }
+        } else { 
+            res.send("❌ بيانات الدخول غير صحيحة."); 
+        }
+    } catch (err) {
+        console.error(err);
+        res.status(500).send("خطأ في الاتصال بقاعدة البيانات.");
+    }
+});
+
+// لوحة تحكم الأدمن
 app.get('/admin-panel', isAdmin, async (req, res) => {
-    res.render('admin_view', { bots: await admin.getAllBots() });
+    try {
+        res.render('admin_view', { bots: await admin.getAllBots() });
+    } catch (err) {
+        res.status(500).send("خطأ في جلب بيانات البوتات.");
+    }
 });
 
 app.post('/delete-client', isAdmin, async (req, res) => {
@@ -71,31 +95,40 @@ app.post('/delete-client', isAdmin, async (req, res) => {
     res.redirect('/admin-panel');
 });
 
-// --- التعديل الجوهري هنا في الداشبورد ---
+// الداشبورد الخاصة بالمستخدم
 app.get('/dashboard', isAuthenticated, async (req, res) => {
     const clientId = req.session.user.id;
 
-    // تشغيل المحرك مرة واحدة فقط لكل مستخدم
     if (!activeBots.has(clientId)) {
         startEngine({ client_id: clientId, client_name: 'NexaBot' });
         activeBots.add(clientId);
     }
 
-    const resDb = await db.query("SELECT * FROM bots WHERE client_id = $1", [clientId]);
-    res.render('dashboard', { 
-        botData: resDb.rows[0], 
-        qr: global.latestQr || null 
-    });
+    try {
+        const resDb = await db.query("SELECT * FROM bots WHERE client_id = $1", [clientId]);
+        res.render('dashboard', { 
+            botData: resDb.rows[0], 
+            qr: global.latestQr || null 
+        });
+    } catch (err) {
+        console.error(err);
+        res.status(500).send("حدث خطأ أثناء تحميل لوحة التحكم.");
+    }
 });
 
+// تحديث الإعدادات
 app.post('/update-bot-settings', isAuthenticated, async (req, res) => {
     const { prompt, sheet_url } = req.body;
-    await db.query("UPDATE bots SET prompt = $1, sheet_url = $2 WHERE client_id = $3", 
-        [prompt, sheet_url, req.session.user.id]);
-    res.redirect('/dashboard');
+    try {
+        await db.query("UPDATE bots SET prompt = $1, sheet_url = $2 WHERE client_id = $3", 
+            [prompt, sheet_url, req.session.user.id]);
+        res.redirect('/dashboard');
+    } catch (err) {
+        res.status(500).send("خطأ في حفظ الإعدادات.");
+    }
 });
 
+// تشغيل السيرفر
 app.listen(PORT, '0.0.0.0', () => {
     console.log(`🚀 النظام يعمل بنجاح على المنفذ ${PORT}`);
 });
-
