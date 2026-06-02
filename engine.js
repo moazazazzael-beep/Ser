@@ -5,7 +5,6 @@ const axios = require('axios');
 const qrcode = require('qrcode');
 const db = require('./db');
 
-// استخدام مصفوفة لتتبع البوتات النشطة لمنع التكرار
 const activeBots = {};
 
 async function getAIResponse(userMessage, systemPrompt) {
@@ -26,7 +25,6 @@ async function getAIResponse(userMessage, systemPrompt) {
 }
 
 async function startEngine(bot) {
-    // التحقق من وجود البوت لمنع تكرار التشغيل
     if (activeBots[bot.client_id]) return activeBots[bot.client_id];
 
     const sessionPath = `./auth_info/${bot.client_id}`;
@@ -47,14 +45,16 @@ async function startEngine(bot) {
     sock.ev.on('connection.update', async (update) => {
         const { connection, lastDisconnect, qr } = update;
         
-        // تحديث الـ QR
-        if (qr) global.latestQr = await qrcode.toDataURL(qr);
+        // ✅ كل عميل له QR خاص فيه
+        if (qr) {
+            global.qrCodes = global.qrCodes || {};
+            global.qrCodes[bot.client_id] = await qrcode.toDataURL(qr);
+        }
         
         if (connection === 'close') {
             const shouldReconnect = lastDisconnect.error?.output?.statusCode !== DisconnectReason.loggedOut;
             if (shouldReconnect) {
                 console.log(`⚠️ إعادة اتصال البوت ${bot.client_id}...`);
-                // تنظيف الذاكرة قبل إعادة المحاولة
                 delete activeBots[bot.client_id];
                 setTimeout(() => startEngine(bot), 5000);
             } else {
@@ -62,7 +62,8 @@ async function startEngine(bot) {
                 console.log(`❌ تم تسجيل خروج البوت ${bot.client_id}`);
             }
         } else if (connection === 'open') {
-            global.latestQr = null; // تفريغ الذاكرة بعد الاتصال
+            // ✅ نظف QR هذا العميل فقط
+            if (global.qrCodes) delete global.qrCodes[bot.client_id];
         }
     });
 
