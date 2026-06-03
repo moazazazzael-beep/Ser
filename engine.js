@@ -7,20 +7,63 @@ const db = require('./db');
 
 const activeBots = {};
 
-async function getAIResponse(userMessage, systemPrompt) {
-    const apiKey = process.env.GROQ_API_KEY; 
+// ✅ قراءة Google Sheet وتحويله لنص
+async function getSheetData(sheetUrl) {
+    try {
+        if (!sheetUrl) return null;
+        const match = sheetUrl.match(/\/d\/(.*?)\//);
+        if (!match) return null;
+        const sheetId = match[1];
+        const csvUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/export?format=csv`;
+        const response = await axios.get(csvUrl, { timeout: 8000 });
+        return response.data;
+    } catch (e) {
+        console.error("خطأ في قراءة الشيت:", e.message);
+        return null;
+    }
+}
+
+// ✅ استخراج رابط صورة من بيانات الشيت بناءً على رد الـ AI
+function extractImageUrl(sheetData, aiReply) {
+    if (!sheetData) return null;
+    try {
+        const rows = sheetData.split('\n').map(r => r.split(','));
+        for (const row of rows) {
+            for (const cell of row) {
+                const clean = cell.trim().replace(/"/g, '');
+                // لو الرد يحتوي على اسم المنتج الموجود في نفس السطر اللي فيه رابط صورة
+                if (
+                    (clean.startsWith('http://') || clean.startsWith('https://')) &&
+                    row.some(c => aiReply.includes(c.trim().replace(/"/g, '')))
+                ) {
+                    return clean;
+                }
+            }
+        }
+    } catch (e) {}
+    return null;
+}
+
+async function getAIResponse(userMessage, systemPrompt, sheetData) {
+    const apiKey = process.env.GROQ_API_KEY;
+
+    let fullPrompt = systemPrompt;
+    if (sheetData) {
+        fullPrompt += `\n\nبيانات المنتجات المتاحة (من Google Sheet):\n${sheetData}\n\nتعليمات مهمة:\n- استخدم هذه البيانات للرد بدقة\n- إذا سأل العميل عن منتج موجود في البيانات، اذكر اسمه بالضبط كما هو مكتوب\n- لا ترد على أسئلة خارج نطاق بياناتك`;
+    }
+
     try {
         const response = await axios.post('https://api.groq.com/openai/v1/chat/completions', {
             model: "llama-3.1-8b-instant",
             messages: [
-                { role: "system", content: systemPrompt },
+                { role: "system", content: fullPrompt },
                 { role: "user", content: userMessage }
             ]
         }, { headers: { 'Authorization': `Bearer ${apiKey}` } });
         return response.data.choices[0].message.content;
     } catch (e) {
         console.error("خطأ في الاتصال بـ Groq:", e.message);
-        return "عذراً، النظام مشغول حالياً.";
+        return null;
     }
 }
 
@@ -44,13 +87,12 @@ async function startEngine(bot) {
 
     sock.ev.on('connection.update', async (update) => {
         const { connection, lastDisconnect, qr } = update;
-        
-        // ✅ كل عميل له QR خاص فيه
+
         if (qr) {
             global.qrCodes = global.qrCodes || {};
             global.qrCodes[bot.client_id] = await qrcode.toDataURL(qr);
         }
-        
+
         if (connection === 'close') {
             const shouldReconnect = lastDisconnect.error?.output?.statusCode !== DisconnectReason.loggedOut;
             if (shouldReconnect) {
@@ -62,7 +104,6 @@ async function startEngine(bot) {
                 console.log(`❌ تم تسجيل خروج البوت ${bot.client_id}`);
             }
         } else if (connection === 'open') {
-            // ✅ نظف QR هذا العميل فقط
             if (global.qrCodes) delete global.qrCodes[bot.client_id];
         }
     });
@@ -71,15 +112,48 @@ async function startEngine(bot) {
         const msg = messages[0];
         if (!msg.message || msg.key.fromMe) return;
 
+        // ✅ تجاهل رسائل الجروبات — بيرد على الأفراد فقط
+        const jid = msg.key.remoteJid;
+        if (jid.endsWith('@g.us')) return;
+
         try {
             const text = msg.message.conversation || msg.message.extendedTextMessage?.text;
-            if (text) {
-                const res = await db.query("SELECT prompt FROM bots WHERE client_id = $1", [bot.client_id]);
-                const systemPrompt = res.rows[0]?.prompt || "أنت مساعد ذكي.";
-                const reply = await getAIResponse(text, systemPrompt);
-                await sock.sendMessage(msg.key.remoteJid, { text: reply });
+
+            // ✅ تجاهل أي رسالة مش نص (صور، فويس، ملفات...)
+            if (!text) return;
+
+            // ✅ جيب الـ prompt والـ sheet_url
+            const res = await db.query("SELECT prompt, sheet_url FROM bots WHERE client_id = $1", [bot.client_id]);
+            const systemPrompt = res.rows[0]?.prompt || null;
+
+            // ✅ لو مافيش prompt، البوت صامت تماماً
+            if (!systemPrompt) return;
+
+            const sheetUrl = res.rows[0]?.sheet_url;
+            const sheetData = await getSheetData(sheetUrl);
+
+            const reply = await getAIResponse(text, systemPrompt, sheetData);
+
+            // ✅ لو الـ AI ما ردش، ما نبعتش أي شي
+            if (!reply) return;
+
+            // ✅ ابحث عن صورة مرتبطة بالرد
+            const imageUrl = extractImageUrl(sheetData, reply);
+
+            if (imageUrl) {
+                // ابعت الصورة مع الرد كـ caption
+                await sock.sendMessage(jid, {
+                    image: { url: imageUrl },
+                    caption: reply
+                });
+            } else {
+                // ابعت نص فقط
+                await sock.sendMessage(jid, { text: reply });
             }
-        } catch (err) { console.error("خطأ في معالجة الرسالة:", err); }
+
+        } catch (err) {
+            console.error("خطأ في معالجة الرسالة:", err);
+        }
     });
 
     sock.ev.on('creds.update', saveCreds);
