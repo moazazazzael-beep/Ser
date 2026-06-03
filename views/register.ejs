@@ -1,81 +1,208 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>إنشاء حساب | NexaFlow AI</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <style>
-        :root { --primary: #3b82f6; --bg: #0f172a; --card: rgba(30, 41, 59, 0.7); }
-        body { 
-            background: radial-gradient(circle at top right, #1e293b, #0f172a); 
-            color: #f8fafc; min-height: 100vh; 
-            font-family: 'Segoe UI', sans-serif; 
-            display: flex; align-items: center; justify-content: center; 
-            margin: 0; padding: 20px;
-        }
-        
-        .glass-card { 
-            background: var(--card); backdrop-filter: blur(20px); 
-            border: 1px solid rgba(255,255,255,0.1); 
-            border-radius: 30px; 
-            box-shadow: 0 25px 50px rgba(0,0,0,0.5); 
-            padding: 3rem; width: 100%; max-width: 420px;
-        }
-        
-        h2 { font-weight: 800; margin-bottom: 0.5rem; letter-spacing: -0.5px; }
-        .logo-text { color: var(--primary); font-size: 1.6rem; font-weight: 800; display: block; margin-bottom: 1rem; }
-        
-        .input-group-text { background: #0f172a; border: 1px solid #334155; color: #64748b; border-radius: 12px 0 0 12px; border-right: none; }
-        .form-control { 
-            background: #0f172a !important; border: 1px solid #334155; 
-            color: #fff !important; border-radius: 0 12px 12px 0; padding: 14px; 
-            border-left: none;
-        }
-        .form-control:focus { border-color: var(--primary); box-shadow: none; outline: none; }
-        
-        .btn-primary { 
-            background: linear-gradient(135deg, #3b82f6, #2563eb); 
-            border: none; padding: 14px; border-radius: 15px; 
-            font-weight: 700; width: 100%; transition: 0.4s; margin-top: 1rem;
-        }
-        .btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(59, 130, 246, 0.4); }
-        
-        .nav-link { color: var(--primary); text-decoration: none; font-weight: 600; }
-        .nav-link:hover { color: #60a5fa; text-decoration: underline; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>إنشاء حساب | NexaBot</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --blue:#3b82f6;--blue-dark:#1d4ed8;--blue-glow:rgba(59,130,246,0.3);
+  --bg:#060d1a;--surface:#0d1b2e;--border:rgba(59,130,246,0.15);
+  --text:#e2e8f0;--muted:#64748b;
+}
+body{
+  background:var(--bg);color:var(--text);font-family:'Cairo',sans-serif;
+  min-height:100vh;display:flex;align-items:center;justify-content:center;
+  padding:1.5rem;overflow:hidden;
+}
+.bg-grid{position:fixed;inset:0;z-index:0;background-image:linear-gradient(rgba(59,130,246,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(59,130,246,0.03) 1px,transparent 1px);background-size:60px 60px;}
+.bg-blob{position:fixed;z-index:0;border-radius:50%;filter:blur(120px);pointer-events:none;}
+.bg-blob-1{width:500px;height:500px;background:rgba(59,130,246,0.07);top:-200px;right:-200px;}
+.bg-blob-2{width:400px;height:400px;background:rgba(99,102,241,0.05);bottom:-150px;left:-150px;}
+
+.card{
+  position:relative;z-index:1;width:100%;max-width:420px;
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:24px;padding:2.5rem;
+  box-shadow:0 30px 80px rgba(0,0,0,0.5);
+  animation:fadeUp 0.5s ease both;
+}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;border-radius:24px 24px 0 0;background:linear-gradient(90deg,transparent,rgba(59,130,246,0.5),transparent);}
+@keyframes fadeUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+
+.logo{display:flex;align-items:center;justify-content:center;gap:0.6rem;margin-bottom:1.75rem;}
+.logo-icon{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,var(--blue),var(--blue-dark));display:flex;align-items:center;justify-content:center;font-size:1.2rem;color:#fff;box-shadow:0 0 24px var(--blue-glow);}
+.logo-text{font-size:1.4rem;font-weight:900;color:#fff;letter-spacing:-0.5px;}
+.logo-text span{color:var(--blue);}
+
+.title{text-align:center;margin-bottom:2rem;}
+.title h1{font-size:1.4rem;font-weight:900;color:#fff;margin-bottom:0.3rem;}
+.title p{font-size:0.85rem;color:var(--muted);}
+
+.field{margin-bottom:1.1rem;}
+.field label{display:block;font-size:0.82rem;font-weight:700;color:#94a3b8;margin-bottom:0.45rem;}
+.input-wrap{position:relative;}
+.input-wrap i{position:absolute;top:50%;transform:translateY(-50%);right:1rem;color:var(--muted);font-size:0.85rem;pointer-events:none;}
+.input-wrap input{
+  width:100%;background:rgba(255,255,255,0.03);
+  border:1px solid var(--border);border-radius:12px;
+  color:var(--text);font-family:'Cairo',sans-serif;
+  font-size:0.9rem;padding:0.8rem 1rem;padding-right:2.8rem;
+  transition:border-color 0.2s,box-shadow 0.2s;
+}
+.input-wrap input:focus{outline:none;border-color:rgba(59,130,246,0.5);box-shadow:0 0 0 3px rgba(59,130,246,0.1);}
+.input-wrap input::placeholder{color:#334155;}
+
+.note-box{
+  background:rgba(59,130,246,0.06);border:1px solid rgba(59,130,246,0.15);
+  border-radius:12px;padding:0.85rem 1rem;
+  font-size:0.78rem;color:#94a3b8;line-height:1.6;
+  margin-bottom:1.25rem;display:flex;gap:0.6rem;align-items:flex-start;
+}
+.note-box i{color:var(--blue);margin-top:0.1rem;flex-shrink:0;}
+
+.btn-register{
+  width:100%;padding:0.9rem;
+  background:linear-gradient(135deg,var(--blue),var(--blue-dark));
+  border:none;border-radius:12px;color:#fff;
+  font-family:'Cairo',sans-serif;font-size:0.95rem;font-weight:800;
+  cursor:pointer;position:relative;overflow:hidden;
+  transition:transform 0.2s,box-shadow 0.2s;
+  box-shadow:0 4px 20px var(--blue-glow);
+}
+.btn-register:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(59,130,246,0.5);}
+.btn-register:disabled{opacity:0.7;transform:none;cursor:not-allowed;}
+.btn-shine{position:absolute;top:0;left:-100%;width:60%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.15),transparent);transition:left 0.5s;}
+.btn-register:hover .btn-shine{left:150%;}
+
+.footer-link{text-align:center;margin-top:1.5rem;font-size:0.82rem;color:var(--muted);}
+.footer-link a{color:var(--blue);text-decoration:none;font-weight:700;}
+.footer-link a:hover{color:#60a5fa;}
+
+/* SUCCESS MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;z-index:100;background:rgba(0,0,0,0.7);backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:1.5rem;}
+.modal-overlay.show{display:flex;animation:fadeIn 0.3s ease;}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:24px;padding:2.5rem;max-width:380px;width:100%;text-align:center;position:relative;box-shadow:0 40px 100px rgba(0,0,0,0.6);animation:scaleIn 0.3s ease;}
+@keyframes scaleIn{from{transform:scale(0.9);opacity:0}to{transform:scale(1);opacity:1}}
+.modal::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;border-radius:24px 24px 0 0;background:linear-gradient(90deg,transparent,rgba(34,197,94,0.5),transparent);}
+.modal-icon{width:64px;height:64px;border-radius:50%;background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.2);display:flex;align-items:center;justify-content:center;font-size:1.8rem;margin:0 auto 1.25rem;}
+.modal h2{font-size:1.2rem;font-weight:900;color:#fff;margin-bottom:0.5rem;}
+.modal p{font-size:0.85rem;color:var(--muted);line-height:1.7;margin-bottom:1.75rem;}
+.modal p strong{color:var(--text);}
+.btn-whatsapp{display:inline-flex;align-items:center;gap:0.6rem;padding:0.85rem 2rem;border-radius:12px;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;text-decoration:none;font-family:'Cairo',sans-serif;font-size:0.95rem;font-weight:800;box-shadow:0 4px 20px rgba(34,197,94,0.35);transition:all 0.25s;}
+.btn-whatsapp:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(34,197,94,0.5);color:#fff;}
+.modal-note{font-size:0.72rem;color:var(--muted);margin-top:1rem;}
+
+/* ERROR */
+.error-msg{font-size:0.78rem;color:#fca5a5;margin-top:0.75rem;text-align:center;display:none;}
+.error-msg.show{display:block;}
+</style>
 </head>
 <body>
-    <div class="glass-card text-center">
-        <div class="mb-4">
-            <span class="logo-text"><i class="fas fa-robot text-primary me-2"></i>NexaFlow AI</span>
-            <h2 class="h3">ابدأ رحلتك معنا</h2>
-            <p class="text-secondary small">قم بإنشاء حسابك لتبدأ أتمتة أعمالك بذكاء</p>
-        </div>
+<div class="bg-grid"></div>
+<div class="bg-blob bg-blob-1"></div>
+<div class="bg-blob bg-blob-2"></div>
 
-        <form action="/register" method="POST">
-            <div class="input-group mb-3">
-                <span class="input-group-text"><i class="fas fa-user"></i></span>
-                <input type="text" name="name" class="form-control" placeholder="الاسم الكامل" required>
-            </div>
-            
-            <div class="input-group mb-3">
-                <span class="input-group-text"><i class="fas fa-envelope"></i></span>
-                <input type="email" name="email" class="form-control" placeholder="البريد الإلكتروني" required>
-            </div>
-            
-            <div class="input-group mb-3">
-                <span class="input-group-text"><i class="fas fa-lock"></i></span>
-                <input type="password" name="password" class="form-control" placeholder="كلمة المرور" required>
-            </div>
-            
-            <button type="submit" class="btn btn-primary shadow-sm">إنشاء الحساب</button>
-        </form>
-        
-        <div class="mt-4 text-secondary small">
-            هل لديك حساب بالفعل؟ <a href="/login" class="nav-link d-inline">تسجيل الدخول الآن</a>
-        </div>
+<div class="card">
+  <div class="logo">
+    <div class="logo-icon"><i class="fas fa-robot"></i></div>
+    <div class="logo-text">Nexa<span>Bot</span></div>
+  </div>
+  <div class="title">
+    <h1>ابدأ رحلتك معنا 🚀</h1>
+    <p>أنشئ حسابك وابدأ أتمتة أعمالك بذكاء</p>
+  </div>
+
+  <form id="registerForm">
+    <div class="field">
+      <label>البريد الإلكتروني</label>
+      <div class="input-wrap">
+        <i class="fas fa-envelope"></i>
+        <input type="email" id="emailInput" placeholder="example@gmail.com" required>
+      </div>
     </div>
+    <div class="field">
+      <label>كلمة المرور</label>
+      <div class="input-wrap">
+        <i class="fas fa-lock"></i>
+        <input type="password" id="passwordInput" placeholder="6 أحرف على الأقل" required minlength="6">
+      </div>
+    </div>
+
+    <div class="note-box">
+      <i class="fas fa-info-circle"></i>
+      <span>بعد التسجيل سيتم مراجعة حسابك وتفعيله من قِبل الإدارة. ستتلقى إشعاراً عند التفعيل.</span>
+    </div>
+
+    <button type="submit" class="btn-register" id="regBtn">
+      <span class="btn-shine"></span>
+      <span id="btnText"><i class="fas fa-user-plus" style="margin-left:0.5rem;"></i>إنشاء الحساب</span>
+    </button>
+    <div class="error-msg" id="errorMsg"></div>
+  </form>
+
+  <div class="footer-link">
+    هل لديك حساب بالفعل؟ <a href="/login">تسجيل الدخول</a>
+  </div>
+</div>
+
+<!-- SUCCESS MODAL -->
+<div class="modal-overlay" id="successModal">
+  <div class="modal">
+    <div class="modal-icon">✅</div>
+    <h2>تم إنشاء حسابك!</h2>
+    <p>
+      تم تسجيل بياناتك بنجاح 🎉<br>
+      حسابك الآن <strong>قيد المراجعة</strong>. تواصل معنا على واتساب لتفعيله والبدء فوراً.
+    </p>
+    <a href="https://wa.me/201009287063?text=مرحباً، سجلت للتو في NexaBot وأريد تفعيل حسابي" class="btn-whatsapp" target="_blank">
+      <i class="fab fa-whatsapp"></i>
+      تواصل لتفعيل الحساب
+    </a>
+    <div class="modal-note">سيتم الرد خلال دقائق ✨</div>
+  </div>
+</div>
+
+<script>
+document.getElementById('registerForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById('regBtn');
+  const btnText = document.getElementById('btnText');
+  const errorMsg = document.getElementById('errorMsg');
+
+  btn.disabled = true;
+  btnText.innerHTML = '<i class="fas fa-spinner fa-spin" style="margin-left:0.5rem;"></i>جاري الإنشاء...';
+  errorMsg.classList.remove('show');
+
+  const res = await fetch('/register', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: `email=${encodeURIComponent(document.getElementById('emailInput').value)}&password=${encodeURIComponent(document.getElementById('passwordInput').value)}`,
+    redirect: 'manual'
+  });
+
+  const text = await res.text();
+
+  if (res.type === 'opaqueredirect' || res.redirected || text.includes('login')) {
+    document.getElementById('successModal').classList.add('show');
+  } else if (text.includes('موجود')) {
+    errorMsg.textContent = '⚠️ البريد الإلكتروني مسجل بالفعل، جرب تسجيل الدخول.';
+    errorMsg.classList.add('show');
+    btn.disabled = false;
+    btnText.innerHTML = '<i class="fas fa-user-plus" style="margin-left:0.5rem;"></i>إنشاء الحساب';
+  } else if (text.includes('تجاوز')) {
+    errorMsg.textContent = '❌ تم تجاوز حد التسجيل، حاول بعد ساعة.';
+    errorMsg.classList.add('show');
+    btn.disabled = false;
+    btnText.innerHTML = '<i class="fas fa-user-plus" style="margin-left:0.5rem;"></i>إنشاء الحساب';
+  } else {
+    document.getElementById('successModal').classList.add('show');
+  }
+});
+</script>
 </body>
 </html>
