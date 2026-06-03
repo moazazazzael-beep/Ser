@@ -165,7 +165,7 @@ app.get('/dashboard', isAuthenticated, async (req, res) => {
             return {
                 ...bot,
                 connected: isEngineRunning(bot.id),
-                qr: global.qrCodes?.[bot.id] || null,
+                qr: global.qrCodes?.[bot.client_id] || null,
                 stats: {
                     total:    total.rows[0].count,
                     today:    today.rows[0].count,
