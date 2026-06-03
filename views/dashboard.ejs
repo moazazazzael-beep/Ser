@@ -8,219 +8,97 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <style>
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
         :root {
-            --blue: #3b82f6;
-            --blue-dark: #1d4ed8;
-            --blue-glow: rgba(59,130,246,0.35);
-            --green: #22c55e;
-            --red: #ef4444;
-            --bg: #060d1a;
-            --surface: #0d1b2e;
-            --border: rgba(59,130,246,0.15);
-            --text: #e2e8f0;
-            --muted: #64748b;
+            --blue: #3b82f6; --blue-dark: #1d4ed8; --blue-glow: rgba(59,130,246,0.35);
+            --green: #22c55e; --red: #ef4444; --bg: #060d1a; --surface: #0d1b2e;
+            --border: rgba(59,130,246,0.15); --text: #e2e8f0; --muted: #64748b;
         }
-
-        body {
-            background: var(--bg);
-            color: var(--text);
-            font-family: 'Cairo', sans-serif;
-            min-height: 100vh;
-            overflow-x: hidden;
-        }
-
-        /* ===== BACKGROUND ===== */
-        .bg-grid {
-            position: fixed; inset: 0; z-index: 0;
-            background-image:
-                linear-gradient(rgba(59,130,246,0.04) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(59,130,246,0.04) 1px, transparent 1px);
-            background-size: 50px 50px;
-        }
-        .bg-blob {
-            position: fixed; z-index: 0; border-radius: 50%;
-            filter: blur(100px); pointer-events: none;
-        }
+        body { background: var(--bg); color: var(--text); font-family: 'Cairo', sans-serif; min-height: 100vh; overflow-x: hidden; }
+        .bg-grid { position: fixed; inset: 0; z-index: 0; background-image: linear-gradient(rgba(59,130,246,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(59,130,246,0.04) 1px, transparent 1px); background-size: 50px 50px; }
+        .bg-blob { position: fixed; z-index: 0; border-radius: 50%; filter: blur(100px); pointer-events: none; }
         .bg-blob-1 { width: 500px; height: 500px; background: rgba(59,130,246,0.08); top: -150px; right: -150px; }
         .bg-blob-2 { width: 400px; height: 400px; background: rgba(34,197,94,0.05); bottom: -100px; left: -100px; }
+        .wrapper { position: relative; z-index: 1; max-width: 780px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
 
-        /* ===== LAYOUT ===== */
-        .wrapper { position: relative; z-index: 1; max-width: 720px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
-
-        /* ===== HEADER ===== */
-        .header {
-            display: flex; justify-content: space-between; align-items: center;
-            margin-bottom: 2.5rem;
-            padding-bottom: 1.5rem;
-            border-bottom: 1px solid var(--border);
-        }
-        .logo {
-            display: flex; align-items: center; gap: 0.75rem;
-        }
-        .logo-icon {
-            width: 42px; height: 42px; border-radius: 12px;
-            background: linear-gradient(135deg, var(--blue), var(--blue-dark));
-            display: flex; align-items: center; justify-content: center;
-            font-size: 1.1rem; box-shadow: 0 0 20px var(--blue-glow);
-        }
+        /* HEADER */
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border); }
+        .logo { display: flex; align-items: center; gap: 0.75rem; }
+        .logo-icon { width: 42px; height: 42px; border-radius: 12px; background: linear-gradient(135deg, var(--blue), var(--blue-dark)); display: flex; align-items: center; justify-content: center; font-size: 1.1rem; box-shadow: 0 0 20px var(--blue-glow); }
         .logo-text { font-size: 1.3rem; font-weight: 900; color: #fff; letter-spacing: -0.5px; }
         .logo-sub { font-size: 0.72rem; color: var(--muted); font-weight: 400; }
+        .btn-logout { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 1.1rem; border-radius: 10px; border: 1px solid rgba(239,68,68,0.3); color: #fca5a5; background: rgba(239,68,68,0.08); font-family: 'Cairo', sans-serif; font-size: 0.82rem; font-weight: 600; cursor: pointer; text-decoration: none; transition: all 0.2s; }
+        .btn-logout:hover { background: rgba(239,68,68,0.18); border-color: rgba(239,68,68,0.5); color: #fff; }
 
-        .btn-logout {
-            display: flex; align-items: center; gap: 0.5rem;
-            padding: 0.5rem 1.1rem; border-radius: 10px;
-            border: 1px solid rgba(239,68,68,0.3);
-            color: #fca5a5; background: rgba(239,68,68,0.08);
-            font-family: 'Cairo', sans-serif; font-size: 0.82rem; font-weight: 600;
-            cursor: pointer; text-decoration: none;
-            transition: all 0.2s;
-        }
-        .btn-logout:hover {
-            background: rgba(239,68,68,0.18);
-            border-color: rgba(239,68,68,0.5);
-            color: #fff;
-        }
+        /* STATS */
+        .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 1.5rem; }
+        .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 1.25rem; text-align: center; animation: fadeUp 0.5s ease both; }
+        .stat-card:nth-child(2) { animation-delay: 0.1s; }
+        .stat-card:nth-child(3) { animation-delay: 0.2s; }
+        .stat-num { font-size: 1.8rem; font-weight: 900; color: #fff; display: block; }
+        .stat-label { font-size: 0.72rem; color: var(--muted); margin-top: 0.2rem; }
+        .stat-icon { font-size: 1.2rem; margin-bottom: 0.4rem; }
 
-        /* ===== CARD ===== */
-        .card {
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: 20px;
-            padding: 2rem;
-            margin-bottom: 1.5rem;
-            position: relative;
-            overflow: hidden;
-            animation: fadeUp 0.5s ease both;
-        }
-        .card::before {
-            content: '';
-            position: absolute; top: 0; left: 0; right: 0; height: 1px;
-            background: linear-gradient(90deg, transparent, rgba(59,130,246,0.4), transparent);
-        }
+        /* CARD */
+        .card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 2rem; margin-bottom: 1.5rem; position: relative; overflow: hidden; animation: fadeUp 0.5s ease both; }
+        .card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(59,130,246,0.4), transparent); }
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
 
-        @keyframes fadeUp {
-            from { opacity: 0; transform: translateY(20px); }
-            to   { opacity: 1; transform: translateY(0); }
-        }
-
-        /* ===== STATUS BADGE ===== */
-        .status-bar {
-            display: flex; align-items: center; gap: 0.75rem;
-            margin-bottom: 1.5rem;
-            padding: 0.75rem 1rem;
-            background: rgba(34,197,94,0.07);
-            border: 1px solid rgba(34,197,94,0.2);
-            border-radius: 12px;
-        }
-        .pulse-dot {
-            width: 10px; height: 10px; border-radius: 50%;
-            background: var(--green);
-            box-shadow: 0 0 0 0 rgba(34,197,94,0.4);
-            animation: pulse 2s infinite;
-        }
-        @keyframes pulse {
-            0%   { box-shadow: 0 0 0 0 rgba(34,197,94,0.5); }
-            70%  { box-shadow: 0 0 0 8px rgba(34,197,94,0); }
-            100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); }
-        }
+        /* STATUS */
+        .status-bar { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.5rem; padding: 0.75rem 1rem; background: rgba(34,197,94,0.07); border: 1px solid rgba(34,197,94,0.2); border-radius: 12px; }
+        .pulse-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 0 rgba(34,197,94,0.4); animation: pulse 2s infinite; }
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(34,197,94,0.5); } 70% { box-shadow: 0 0 0 8px rgba(34,197,94,0); } 100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); } }
         .status-text { font-size: 0.88rem; font-weight: 700; color: #86efac; }
 
-        /* ===== QR SECTION ===== */
+        /* QR */
         .qr-card { text-align: center; animation-delay: 0.1s; }
         .qr-title { font-size: 1.1rem; font-weight: 700; color: #fff; margin-bottom: 0.4rem; }
         .qr-sub { font-size: 0.82rem; color: var(--muted); margin-bottom: 1.5rem; }
-        .qr-frame {
-            display: inline-block;
-            padding: 14px; background: #fff;
-            border-radius: 18px;
-            box-shadow: 0 0 40px var(--blue-glow);
-            animation: qrGlow 3s ease-in-out infinite;
-        }
-        @keyframes qrGlow {
-            0%, 100% { box-shadow: 0 0 30px var(--blue-glow); }
-            50%       { box-shadow: 0 0 60px rgba(59,130,246,0.5); }
-        }
+        .qr-frame { display: inline-block; padding: 14px; background: #fff; border-radius: 18px; box-shadow: 0 0 40px var(--blue-glow); animation: qrGlow 3s ease-in-out infinite; }
+        @keyframes qrGlow { 0%, 100% { box-shadow: 0 0 30px var(--blue-glow); } 50% { box-shadow: 0 0 60px rgba(59,130,246,0.5); } }
         .qr-frame img { width: 220px; display: block; border-radius: 8px; }
-        .qr-hint {
-            margin-top: 1.25rem; font-size: 0.8rem; color: var(--muted);
-            display: flex; align-items: center; justify-content: center; gap: 0.4rem;
-        }
-        .refresh-bar {
-            margin-top: 1.25rem; height: 3px;
-            background: rgba(255,255,255,0.05);
-            border-radius: 99px; overflow: hidden;
-        }
-        .refresh-bar-inner {
-            height: 100%; width: 100%;
-            background: linear-gradient(90deg, var(--blue), #60a5fa);
-            transform-origin: right;
-            animation: shrink 5s linear forwards;
-        }
+        .qr-hint { margin-top: 1.25rem; font-size: 0.8rem; color: var(--muted); display: flex; align-items: center; justify-content: center; gap: 0.4rem; }
+        .refresh-bar { margin-top: 1.25rem; height: 3px; background: rgba(255,255,255,0.05); border-radius: 99px; overflow: hidden; }
+        .refresh-bar-inner { height: 100%; width: 100%; background: linear-gradient(90deg, var(--blue), #60a5fa); transform-origin: right; animation: shrink 5s linear forwards; }
         @keyframes shrink { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 
-        /* ===== FORM ===== */
-        .section-label {
-            font-size: 0.72rem; font-weight: 700; letter-spacing: 1px;
-            color: var(--muted); text-transform: uppercase; margin-bottom: 0.6rem;
-        }
+        /* FORM */
+        .section-label { font-size: 0.72rem; font-weight: 700; letter-spacing: 1px; color: var(--muted); text-transform: uppercase; margin-bottom: 0.6rem; }
         .field { margin-bottom: 1.4rem; }
         .field label { display: block; font-size: 0.88rem; font-weight: 600; color: #94a3b8; margin-bottom: 0.5rem; }
-
-        textarea, input[type="url"] {
-            width: 100%; background: rgba(255,255,255,0.03);
-            border: 1px solid var(--border); border-radius: 12px;
-            color: var(--text); font-family: 'Cairo', sans-serif;
-            font-size: 0.9rem; padding: 0.85rem 1rem;
-            transition: border-color 0.2s, box-shadow 0.2s;
-            resize: vertical;
-        }
-        textarea:focus, input[type="url"]:focus {
-            outline: none;
-            border-color: rgba(59,130,246,0.5);
-            box-shadow: 0 0 0 3px rgba(59,130,246,0.1);
-        }
+        textarea, input[type="url"] { width: 100%; background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 12px; color: var(--text); font-family: 'Cairo', sans-serif; font-size: 0.9rem; padding: 0.85rem 1rem; transition: border-color 0.2s, box-shadow 0.2s; resize: vertical; }
+        textarea:focus, input[type="url"]:focus { outline: none; border-color: rgba(59,130,246,0.5); box-shadow: 0 0 0 3px rgba(59,130,246,0.1); }
         textarea::placeholder, input::placeholder { color: #334155; }
-
         .input-icon-wrap { position: relative; }
-        .input-icon-wrap i {
-            position: absolute; top: 50%; transform: translateY(-50%);
-            right: 1rem; color: var(--muted); font-size: 0.85rem;
-        }
+        .input-icon-wrap i { position: absolute; top: 50%; transform: translateY(-50%); right: 1rem; color: var(--muted); font-size: 0.85rem; }
         .input-icon-wrap input { padding-right: 2.5rem; }
-
-        /* ===== BUTTON ===== */
-        .btn-save {
-            width: 100%; padding: 0.9rem;
-            background: linear-gradient(135deg, var(--blue), var(--blue-dark));
-            border: none; border-radius: 12px;
-            color: #fff; font-family: 'Cairo', sans-serif;
-            font-size: 0.95rem; font-weight: 700;
-            cursor: pointer; position: relative; overflow: hidden;
-            transition: transform 0.2s, box-shadow 0.2s;
-            box-shadow: 0 4px 20px var(--blue-glow);
-        }
-        .btn-save:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 30px rgba(59,130,246,0.5);
-        }
-        .btn-save:active { transform: translateY(0); }
-        .btn-save .btn-shine {
-            position: absolute; top: 0; left: -100%;
-            width: 60%; height: 100%;
-            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
-            transition: left 0.5s;
-        }
+        .btn-save { width: 100%; padding: 0.9rem; background: linear-gradient(135deg, var(--blue), var(--blue-dark)); border: none; border-radius: 12px; color: #fff; font-family: 'Cairo', sans-serif; font-size: 0.95rem; font-weight: 700; cursor: pointer; position: relative; overflow: hidden; transition: transform 0.2s, box-shadow 0.2s; box-shadow: 0 4px 20px var(--blue-glow); }
+        .btn-save:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(59,130,246,0.5); }
+        .btn-save .btn-shine { position: absolute; top: 0; left: -100%; width: 60%; height: 100%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent); transition: left 0.5s; }
         .btn-save:hover .btn-shine { left: 150%; }
+        .divider { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.4rem; color: var(--muted); font-size: 0.78rem; }
+        .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
 
-        /* ===== DIVIDER ===== */
-        .divider {
-            display: flex; align-items: center; gap: 1rem;
-            margin-bottom: 1.4rem; color: var(--muted); font-size: 0.78rem;
-        }
-        .divider::before, .divider::after {
-            content: ''; flex: 1; height: 1px;
-            background: var(--border);
+        /* MESSAGES */
+        .card-title { font-size: 0.95rem; font-weight: 800; color: #fff; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem; }
+        .msg-list { display: flex; flex-direction: column; gap: 0.75rem; max-height: 420px; overflow-y: auto; padding-left: 0.25rem; }
+        .msg-list::-webkit-scrollbar { width: 4px; }
+        .msg-list::-webkit-scrollbar-track { background: transparent; }
+        .msg-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+        .msg-item { background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 14px; padding: 1rem; transition: border-color 0.2s; }
+        .msg-item:hover { border-color: rgba(59,130,246,0.3); }
+        .msg-sender { font-size: 0.72rem; color: var(--blue); font-weight: 700; margin-bottom: 0.3rem; display: flex; justify-content: space-between; align-items: center; }
+        .msg-time { font-size: 0.65rem; color: var(--muted); font-weight: 400; }
+        .msg-q { font-size: 0.82rem; color: var(--text); margin-bottom: 0.4rem; }
+        .msg-q span { color: var(--muted); font-size: 0.75rem; }
+        .msg-a { font-size: 0.8rem; color: #86efac; background: rgba(34,197,94,0.05); border-radius: 8px; padding: 0.5rem 0.75rem; border-right: 2px solid var(--green); }
+        .empty-state { text-align: center; padding: 2rem; color: var(--muted); font-size: 0.85rem; }
+        .empty-state i { font-size: 2rem; margin-bottom: 0.5rem; display: block; opacity: 0.3; }
+
+        @media(max-width: 540px) {
+            .stats-grid { grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+            .stat-num { font-size: 1.3rem; }
+            .wrapper { padding: 1.25rem 1rem 3rem; }
+            .card { padding: 1.25rem; }
         }
     </style>
 </head>
@@ -262,6 +140,26 @@
         <script>setTimeout(() => location.reload(), 5000);</script>
 
         <% } else { %>
+
+        <!-- STATS -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon">💬</div>
+                <span class="stat-num"><%= stats.total %></span>
+                <div class="stat-label">إجمالي الرسائل</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">📅</div>
+                <span class="stat-num"><%= stats.today %></span>
+                <div class="stat-label">رسائل اليوم</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">👥</div>
+                <span class="stat-num"><%= stats.contacts %></span>
+                <div class="stat-label">عملاء فريدين</div>
+            </div>
+        </div>
+
         <!-- Connected Mode -->
         <div class="card" style="animation-delay:0s;">
             <div class="status-bar">
@@ -274,9 +172,8 @@
             <form action="/update-bot-settings" method="POST">
                 <div class="field">
                     <label><i class="fas fa-brain" style="color:var(--blue);margin-left:0.4rem;"></i>شخصية البوت</label>
-                    <textarea name="prompt" rows="5" placeholder="مثال: أنت مساعد ذكي لشركة NexaWeb، تجيب باحترافية وإيجاز..."><%= botData.prompt %></textarea>
+                    <textarea name="prompt" rows="5" placeholder="مثال: أنت مساعد ذكي لشركة NexaWeb..."><%= botData.prompt %></textarea>
                 </div>
-
                 <div class="field">
                     <label><i class="fas fa-table" style="color:var(--blue);margin-left:0.4rem;"></i>رابط قاعدة المعرفة</label>
                     <div class="input-icon-wrap">
@@ -284,7 +181,6 @@
                         <input type="url" name="sheet_url" value="<%= botData.sheet_url || '' %>" placeholder="https://docs.google.com/spreadsheets/...">
                     </div>
                 </div>
-
                 <button type="submit" class="btn-save">
                     <span class="btn-shine"></span>
                     <i class="fas fa-save" style="margin-left:0.5rem;"></i>
@@ -292,6 +188,34 @@
                 </button>
             </form>
         </div>
+
+        <!-- MESSAGES -->
+        <div class="card" style="animation-delay:0.2s;">
+            <div class="card-title">
+                <i class="fas fa-comments" style="color:var(--blue);"></i>
+                آخر المحادثات
+            </div>
+            <div class="msg-list">
+                <% if (messages && messages.length > 0) { %>
+                    <% messages.forEach(m => { %>
+                    <div class="msg-item">
+                        <div class="msg-sender">
+                            <span>📱 <%= m.sender.replace('@s.whatsapp.net','') %></span>
+                            <span class="msg-time"><%= new Date(m.created_at).toLocaleString('ar-EG') %></span>
+                        </div>
+                        <div class="msg-q"><span>السؤال: </span><%= m.message %></div>
+                        <div class="msg-a"><%= m.reply %></div>
+                    </div>
+                    <% }) %>
+                <% } else { %>
+                    <div class="empty-state">
+                        <i class="fas fa-comment-slash"></i>
+                        لا توجد محادثات بعد
+                    </div>
+                <% } %>
+            </div>
+        </div>
+
         <% } %>
     </div>
 </body>
