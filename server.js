@@ -9,6 +9,9 @@ const rateLimit = require('express-rate-limit');
 const app = express();
 const PORT = process.env.PORT || 8080;
 
+// ✅ ضروري على Railway عشان rate limit و session يشتغلوا صح
+app.set('trust proxy', 1);
+
 // ✅ SESSION_SECRET إجباري
 if (!process.env.SESSION_SECRET) {
     console.error("❌ خطأ: SESSION_SECRET غير موجود في متغيرات البيئة!");
