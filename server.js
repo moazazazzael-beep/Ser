@@ -101,7 +101,6 @@ app.post('/login', loginLimiter, async (req, res) => {
             return res.send("❌ حسابك غير مفعل بعد، يرجى التواصل مع الإدارة للتفعيل.");
         }
 
-        // ✅ نحفظ id المستخدم من جدول users
         req.session.user = { id: user.id, email: user.email, is_admin: user.is_admin };
 
         if (user.is_admin) {
@@ -134,7 +133,6 @@ app.get('/logout', async (req, res) => {
     const userId = req.session.user?.id;
     req.session.destroy(async () => {
         if (userId) {
-            // ✅ وقف كل بوتات المستخدم
             const botsRes = await db.query("SELECT client_id FROM bots WHERE user_id = $1", [userId]);
             for (const bot of botsRes.rows) stopEngine(bot.client_id);
         }
@@ -149,14 +147,12 @@ app.get('/dashboard', isAuthenticated, async (req, res) => {
     const userId = req.session.user.id;
 
     try {
-        // ✅ جيب كل بوتات المستخدم
         const botsRes = await db.query(
             "SELECT * FROM bots WHERE user_id = $1 ORDER BY id ASC",
             [userId]
         );
         const bots = botsRes.rows;
 
-        // ✅ إحصائيات لكل بوت
         const botsWithStats = await Promise.all(bots.map(async (bot) => {
             const total    = await db.query("SELECT COUNT(*) FROM messages WHERE client_id = $1", [bot.client_id]);
             const today    = await db.query("SELECT COUNT(*) FROM messages WHERE client_id = $1 AND created_at::date = CURRENT_DATE", [bot.client_id]);
@@ -175,7 +171,7 @@ app.get('/dashboard', isAuthenticated, async (req, res) => {
             };
         }));
 
-        const canAddBot = bots.length < 2; // ✅ الحد الأقصى بوتين
+        const canAddBot = bots.length < 2;
 
         res.render('dashboard', {
             bots: botsWithStats,
@@ -221,7 +217,6 @@ app.post('/delete-bot', isAuthenticated, async (req, res) => {
     const userId = req.session.user.id;
     const botId  = parseInt(req.body.bot_id);
     try {
-        // ✅ تأكد إن البوت ده فعلاً بتاع المستخدم ده
         const check = await db.query(
             "SELECT client_id FROM bots WHERE id = $1 AND user_id = $2",
             [botId, userId]
@@ -246,7 +241,6 @@ app.post('/update-bot-settings', isAuthenticated, async (req, res) => {
     const userId = req.session.user.id;
     const { bot_id, prompt, sheet_url } = req.body;
     try {
-        // ✅ تأكد إن البوت بتاع المستخدم ده
         await db.query(
             "UPDATE bots SET prompt = $1, sheet_url = $2 WHERE id = $3 AND user_id = $4",
             [prompt, sheet_url, bot_id, userId]
@@ -280,7 +274,6 @@ app.post('/activate-client', isAdmin, async (req, res) => {
 app.post('/delete-client', isAdmin, async (req, res) => {
     try {
         const userId = req.body.id;
-        // ✅ وقف كل بوتات المستخدم قبل الحذف
         const botsRes = await db.query("SELECT client_id FROM bots WHERE user_id = $1", [userId]);
         for (const bot of botsRes.rows) stopEngine(bot.client_id);
         await admin.deleteUser(userId);
@@ -291,6 +284,17 @@ app.post('/delete-client', isAdmin, async (req, res) => {
 });
 
 // ─────────────────────────────────────────────
-app.listen(PORT, '0.0.0.0', () => {
+// ✅ تشغيل كل البوتات النشطة عند بدء السيرفر
+// ─────────────────────────────────────────────
+app.listen(PORT, '0.0.0.0', async () => {
     console.log(`🚀 النظام يعمل بنجاح على المنفذ ${PORT}`);
+    try {
+        const botsRes = await db.query("SELECT * FROM bots WHERE is_active = true");
+        for (const bot of botsRes.rows) {
+            console.log(`🔄 تشغيل البوت ${bot.client_id} عند الإقلاع...`);
+            startEngine({ client_id: bot.client_id, client_name: bot.client_name || 'NexaBot' });
+        }
+    } catch (e) {
+        console.error("خطأ في تشغيل البوتات عند الإقلاع:", e.message);
+    }
 });
