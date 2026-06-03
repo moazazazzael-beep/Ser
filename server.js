@@ -114,8 +114,8 @@ app.post('/login', loginLimiter, async (req, res) => {
             [user.id]
         );
         for (const bot of botsRes.rows) {
-            if (!isEngineRunning(bot.id)) {
-                startEngine({ bot_id: bot.id, client_name: bot.client_name || 'NexaBot' });
+            if (!isEngineRunning(bot.client_id)) {
+                startEngine({ client_id: bot.client_id, client_name: bot.client_name || 'NexaBot' });
             }
         }
 
@@ -135,8 +135,8 @@ app.get('/logout', async (req, res) => {
     req.session.destroy(async () => {
         if (userId) {
             // ✅ وقف كل بوتات المستخدم
-            const botsRes = await db.query("SELECT id FROM bots WHERE user_id = $1", [userId]);
-            for (const bot of botsRes.rows) stopEngine(bot.id);
+            const botsRes = await db.query("SELECT client_id FROM bots WHERE user_id = $1", [userId]);
+            for (const bot of botsRes.rows) stopEngine(bot.client_id);
         }
         res.redirect('/login');
     });
@@ -158,13 +158,13 @@ app.get('/dashboard', isAuthenticated, async (req, res) => {
 
         // ✅ إحصائيات لكل بوت
         const botsWithStats = await Promise.all(bots.map(async (bot) => {
-            const total    = await db.query("SELECT COUNT(*) FROM messages WHERE client_id = $1", [String(bot.id)]);
-            const today    = await db.query("SELECT COUNT(*) FROM messages WHERE client_id = $1 AND created_at::date = CURRENT_DATE", [String(bot.id)]);
-            const contacts = await db.query("SELECT COUNT(DISTINCT sender) FROM messages WHERE client_id = $1", [String(bot.id)]);
-            const messages = await db.query("SELECT * FROM messages WHERE client_id = $1 ORDER BY created_at DESC LIMIT 10", [String(bot.id)]);
+            const total    = await db.query("SELECT COUNT(*) FROM messages WHERE client_id = $1", [bot.client_id]);
+            const today    = await db.query("SELECT COUNT(*) FROM messages WHERE client_id = $1 AND created_at::date = CURRENT_DATE", [bot.client_id]);
+            const contacts = await db.query("SELECT COUNT(DISTINCT sender) FROM messages WHERE client_id = $1", [bot.client_id]);
+            const messages = await db.query("SELECT * FROM messages WHERE client_id = $1 ORDER BY created_at DESC LIMIT 10", [bot.client_id]);
             return {
                 ...bot,
-                connected: isEngineRunning(bot.id),
+                connected: isEngineRunning(bot.client_id),
                 qr: global.qrCodes?.[bot.client_id] || null,
                 stats: {
                     total:    total.rows[0].count,
@@ -200,10 +200,13 @@ app.post('/add-bot', isAuthenticated, async (req, res) => {
             return res.status(403).send("❌ وصلت للحد الأقصى (بوتين).");
         }
         const { bot_name } = req.body;
+        const clientId = `bot_${userId}_${Date.now()}`;
         await db.query(
             "INSERT INTO bots (user_id, client_name, client_id, prompt, is_active) VALUES ($1, $2, $3, $4, true)",
-            [userId, bot_name || 'NexaBot', `bot_${userId}_${Date.now()}`, "أنت مساعد ذكي."]
+            [userId, bot_name || 'NexaBot', clientId, "أنت مساعد ذكي."]
         );
+        // ✅ شغّل البوت فور إضافته
+        startEngine({ client_id: clientId, client_name: bot_name || 'NexaBot' });
         res.redirect('/dashboard');
     } catch (err) {
         console.error(err);
@@ -220,13 +223,13 @@ app.post('/delete-bot', isAuthenticated, async (req, res) => {
     try {
         // ✅ تأكد إن البوت ده فعلاً بتاع المستخدم ده
         const check = await db.query(
-            "SELECT id FROM bots WHERE id = $1 AND user_id = $2",
+            "SELECT client_id FROM bots WHERE id = $1 AND user_id = $2",
             [botId, userId]
         );
         if (!check.rows[0]) return res.status(403).send("🚫 غير مصرح.");
 
-        stopEngine(botId);
-        await db.query("DELETE FROM messages WHERE client_id = $1", [String(botId)]);
+        stopEngine(check.rows[0].client_id);
+        await db.query("DELETE FROM messages WHERE client_id = $1", [check.rows[0].client_id]);
         await db.query("DELETE FROM conversations WHERE bot_id = $1", [botId]);
         await db.query("DELETE FROM bots WHERE id = $1", [botId]);
         res.redirect('/dashboard');
@@ -278,8 +281,8 @@ app.post('/delete-client', isAdmin, async (req, res) => {
     try {
         const userId = req.body.id;
         // ✅ وقف كل بوتات المستخدم قبل الحذف
-        const botsRes = await db.query("SELECT id FROM bots WHERE user_id = $1", [userId]);
-        for (const bot of botsRes.rows) stopEngine(bot.id);
+        const botsRes = await db.query("SELECT client_id FROM bots WHERE user_id = $1", [userId]);
+        for (const bot of botsRes.rows) stopEngine(bot.client_id);
         await admin.deleteUser(userId);
         res.redirect('/admin-panel');
     } catch (err) {
