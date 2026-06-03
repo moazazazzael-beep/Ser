@@ -3,13 +3,17 @@ const db = require('./db');
 const bcrypt = require('bcrypt');
 const session = require('express-session');
 const admin = require('./admin');
-const { startEngine } = require('./engine.js');
+const { startEngine, stopEngine, isEngineRunning } = require('./engine.js');
 const rateLimit = require('express-rate-limit');
 
 const app = express();
 const PORT = process.env.PORT || 8080;
 
-const activeBots = new Set();
+// ✅ SESSION_SECRET إجباري — السيرفر يوقف لو مش موجود
+if (!process.env.SESSION_SECRET) {
+    console.error("❌ خطأ: SESSION_SECRET غير موجود في متغيرات البيئة!");
+    process.exit(1);
+}
 
 const loginLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
@@ -22,10 +26,14 @@ app.use(express.urlencoded({ extended: true }));
 app.use(express.static('public'));
 
 app.use(session({
-    secret: process.env.SESSION_SECRET || 'nexa-secret-key-2026',
+    secret: process.env.SESSION_SECRET,
     resave: false,
     saveUninitialized: false,
-    cookie: { secure: false }
+    cookie: {
+        secure: process.env.NODE_ENV === 'production', // HTTPS فقط في Production
+        httpOnly: true,   // ✅ يمنع JavaScript من قراءة الكوكي
+        sameSite: 'strict' // ✅ حماية من CSRF
+    }
 }));
 
 const isAuthenticated = (req, res, next) => {
@@ -50,16 +58,22 @@ app.get('/login', (req, res) => res.render('login'));
 app.get('/register', (req, res) => res.render('register'));
 
 app.get('/logout', (req, res) => {
-    req.session.destroy();
-    res.redirect('/login');
+    const clientId = req.session.user?.id;
+    req.session.destroy(() => {
+        // ✅ وقف البوت عند تسجيل الخروج وتحرير الذاكرة
+        if (clientId) stopEngine(clientId);
+        res.redirect('/login');
+    });
 });
 
 app.post('/register', async (req, res) => {
     const { email, password } = req.body;
     try {
         const hash = await bcrypt.hash(password, 10);
-        await db.query("INSERT INTO bots (client_id, client_name, password, prompt, is_active) VALUES ($1, $2, $3, $4, false)",
-            [email, email, hash, "أنت مساعد ذكي."]);
+        await db.query(
+            "INSERT INTO bots (client_id, client_name, password, prompt, is_active) VALUES ($1, $2, $3, $4, false)",
+            [email, email, hash, "أنت مساعد ذكي."]
+        );
         res.redirect('/login');
     } catch (err) {
         console.error(err);
@@ -71,12 +85,21 @@ app.post('/login', loginLimiter, async (req, res) => {
     const { email, password } = req.body;
     try {
         const result = await db.query("SELECT * FROM bots WHERE client_id = $1", [email]);
-        if (result.rows[0] && await bcrypt.compare(password, result.rows[0].password)) {
-            if (!result.rows[0].is_active) {
+        const user = result.rows[0];
+
+        if (user && await bcrypt.compare(password, user.password)) {
+            if (!user.is_active) {
                 return res.send("❌ حسابك غير مفعل بعد، يرجى التواصل مع الإدارة للتفعيل.");
             }
+
             req.session.user = { id: email };
-            if (result.rows[0].is_admin === true) {
+
+            // ✅ تشغيل البوت مرة واحدة عند تسجيل الدخول — مش في كل refresh للداشبورد
+            if (!user.is_admin && !isEngineRunning(email)) {
+                startEngine({ client_id: email, client_name: user.client_name || 'NexaBot' });
+            }
+
+            if (user.is_admin === true) {
                 res.redirect('/admin-panel');
             } else {
                 res.redirect('/dashboard');
@@ -108,22 +131,22 @@ app.post('/activate-client', isAdmin, async (req, res) => {
 });
 
 app.post('/delete-client', isAdmin, async (req, res) => {
-    await admin.deleteClient(req.body.id);
-    res.redirect('/admin-panel');
+    try {
+        // ✅ وقف البوت قبل الحذف
+        stopEngine(req.body.id);
+        await admin.deleteClient(req.body.id);
+        res.redirect('/admin-panel');
+    } catch (err) {
+        res.status(500).send("خطأ أثناء حذف الحساب.");
+    }
 });
 
-// ✅ dashboard مع الإحصائيات والمحادثات
+// ✅ Dashboard — بس يعرض البيانات، مش بيشغل البوت
 app.get('/dashboard', isAuthenticated, async (req, res) => {
     const clientId = req.session.user.id;
 
-    if (!activeBots.has(clientId)) {
-        startEngine({ client_id: clientId, client_name: 'NexaBot' });
-        activeBots.add(clientId);
-    }
-
     try {
         const resDb = await db.query("SELECT * FROM bots WHERE client_id = $1", [clientId]);
-
         const totalRes = await db.query("SELECT COUNT(*) FROM messages WHERE client_id = $1", [clientId]);
         const todayRes = await db.query("SELECT COUNT(*) FROM messages WHERE client_id = $1 AND created_at::date = CURRENT_DATE", [clientId]);
         const contactsRes = await db.query("SELECT COUNT(DISTINCT sender) FROM messages WHERE client_id = $1", [clientId]);
@@ -132,6 +155,7 @@ app.get('/dashboard', isAuthenticated, async (req, res) => {
         res.render('dashboard', {
             botData: resDb.rows[0],
             qr: global.qrCodes?.[clientId] || null,
+            botConnected: isEngineRunning(clientId), // ✅ حالة البوت للـ View
             stats: {
                 total: totalRes.rows[0].count,
                 today: todayRes.rows[0].count,
@@ -148,8 +172,10 @@ app.get('/dashboard', isAuthenticated, async (req, res) => {
 app.post('/update-bot-settings', isAuthenticated, async (req, res) => {
     const { prompt, sheet_url } = req.body;
     try {
-        await db.query("UPDATE bots SET prompt = $1, sheet_url = $2 WHERE client_id = $3",
-            [prompt, sheet_url, req.session.user.id]);
+        await db.query(
+            "UPDATE bots SET prompt = $1, sheet_url = $2 WHERE client_id = $3",
+            [prompt, sheet_url, req.session.user.id]
+        );
         res.redirect('/dashboard');
     } catch (err) {
         res.status(500).send("خطأ في حفظ الإعدادات.");
