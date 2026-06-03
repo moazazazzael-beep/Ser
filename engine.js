@@ -5,16 +5,14 @@ const axios = require('axios');
 const qrcode = require('qrcode');
 const db = require('./db');
 
-// ✅ مخزن البوتات الشغالة — المفتاح هو bot_id (رقم)
 const activeBots = {};
-
-// ✅ كاش الشيت — كل 5 دقايق لكل بوت
 const sheetCache = {};
 const CACHE_TTL = 5 * 60 * 1000;
 
-// ─────────────────────────────────────────────
-// ✅ جلب جلسة البوت من الداتابيز
-// ─────────────────────────────────────────────
+// عداد محاولات الـ reconnect لكل بوت
+const reconnectAttempts = {};
+const MAX_RECONNECT = 5;
+
 async function loadSessionFromDB(botId) {
     try {
         const res = await db.query("SELECT creds, keys FROM auth_sessions WHERE bot_id = $1", [botId]);
@@ -29,9 +27,6 @@ async function loadSessionFromDB(botId) {
     }
 }
 
-// ─────────────────────────────────────────────
-// ✅ حفظ جلسة البوت في الداتابيز
-// ─────────────────────────────────────────────
 async function saveSessionToDB(botId, creds, keys) {
     try {
         await db.query(
@@ -46,9 +41,6 @@ async function saveSessionToDB(botId, creds, keys) {
     }
 }
 
-// ─────────────────────────────────────────────
-// ✅ حذف جلسة البوت من الداتابيز
-// ─────────────────────────────────────────────
 async function deleteSessionFromDB(botId) {
     try {
         await db.query("DELETE FROM auth_sessions WHERE bot_id = $1", [botId]);
@@ -57,21 +49,16 @@ async function deleteSessionFromDB(botId) {
     }
 }
 
-// ─────────────────────────────────────────────
-// ✅ useDBAuthState — بديل useMultiFileAuthState يخزن في DB
-// ─────────────────────────────────────────────
 async function useDBAuthState(botId) {
     const session = await loadSessionFromDB(botId);
 
     let creds = session?.creds || null;
     let keys  = session?.keys  || {};
 
-    // لو مفيش جلسة محفوظة، ابدأ من الصفر
     if (!creds) {
         const { state } = await useMultiFileAuthState(`/tmp/auth_init_${botId}`);
         creds = state.creds;
         keys  = {};
-        // نظّف الـ temp folder
         try { fs.rmSync(`/tmp/auth_init_${botId}`, { recursive: true, force: true }); } catch (e) {}
     }
 
@@ -108,10 +95,6 @@ async function useDBAuthState(botId) {
     return { state, saveCreds };
 }
 
-// ─────────────────────────────────────────────
-// قراءة Google Sheet
-// الأعمدة: اسم المنتج | السعر | الوصف | رابط الموقع | رابط الفيديو
-// ─────────────────────────────────────────────
 async function getSheetData(sheetUrl, botId) {
     if (!sheetUrl) return null;
 
@@ -149,9 +132,6 @@ async function getSheetData(sheetUrl, botId) {
     }
 }
 
-// ─────────────────────────────────────────────
-// تحويل المنتجات لنص للـ AI
-// ─────────────────────────────────────────────
 function formatSheetForAI(sheetData) {
     if (!sheetData?.products?.length) return null;
     return sheetData.products.map((p, i) => {
@@ -164,9 +144,6 @@ function formatSheetForAI(sheetData) {
     }).join('\n\n');
 }
 
-// ─────────────────────────────────────────────
-// استخراج روابط المنتج من رد الـ AI
-// ─────────────────────────────────────────────
 function extractProductInfo(sheetData, aiReply) {
     if (!sheetData?.products?.length) return null;
     const replyLower = aiReply.toLowerCase();
@@ -182,9 +159,6 @@ function extractProductInfo(sheetData, aiReply) {
     return null;
 }
 
-// ─────────────────────────────────────────────
-// ✅ جلب ذاكرة المحادثة (آخر 6 رسائل للعميل)
-// ─────────────────────────────────────────────
 async function getConversationHistory(botId, customerJid) {
     try {
         const res = await db.query(
@@ -200,9 +174,6 @@ async function getConversationHistory(botId, customerJid) {
     }
 }
 
-// ─────────────────────────────────────────────
-// ✅ حفظ رسالة في الذاكرة
-// ─────────────────────────────────────────────
 async function saveToMemory(botId, customerJid, role, content) {
     try {
         await db.query(
@@ -223,9 +194,6 @@ async function saveToMemory(botId, customerJid, role, content) {
     }
 }
 
-// ─────────────────────────────────────────────
-// طلب رد من الـ AI مع الذاكرة
-// ─────────────────────────────────────────────
 async function getAIResponse(userMessage, systemPrompt, sheetData, history) {
     const apiKey = process.env.GROQ_API_KEY;
     if (!apiKey) { console.error("❌ GROQ_API_KEY غير موجود!"); return null; }
@@ -257,9 +225,6 @@ async function getAIResponse(userMessage, systemPrompt, sheetData, history) {
     }
 }
 
-// ─────────────────────────────────────────────
-// حفظ الرسالة في جدول messages (للداشبورد)
-// ─────────────────────────────────────────────
 async function saveMessage(botId, sender, message, reply) {
     try {
         await db.query(
@@ -271,14 +236,13 @@ async function saveMessage(botId, sender, message, reply) {
     }
 }
 
-// ─────────────────────────────────────────────
-// تشغيل بوت — يشتغل بـ bot_id
-// ─────────────────────────────────────────────
 async function startEngine(bot) {
     const botId = bot.bot_id;
     if (activeBots[botId]) return activeBots[botId];
 
-    // ✅ جلب الجلسة من الداتابيز بدل الـ filesystem
+    // ✅ reset عداد المحاولات عند بداية جديدة
+    reconnectAttempts[botId] = reconnectAttempts[botId] || 0;
+
     const { state, saveCreds } = await useDBAuthState(botId);
     const { version } = await fetchLatestBaileysVersion();
 
@@ -305,17 +269,29 @@ async function startEngine(bot) {
             delete activeBots[botId];
 
             if (loggedOut) {
-                console.log(`❌ تم تسجيل خروج البوت ${botId} من واتساب`);
+                console.log(`❌ تم تسجيل خروج البوت ${botId}`);
                 if (global.qrCodes) delete global.qrCodes[botId];
-                // ✅ امسح الجلسة من الداتابيز
+                reconnectAttempts[botId] = 0;
                 await deleteSessionFromDB(botId);
             } else {
-                console.log(`⚠️ إعادة اتصال البوت ${botId}...`);
-                setTimeout(() => startEngine(bot), 5000);
+                // ✅ حماية من الـ reconnect loop اللانهائي
+                reconnectAttempts[botId] = (reconnectAttempts[botId] || 0) + 1;
+
+                if (reconnectAttempts[botId] > MAX_RECONNECT) {
+                    console.log(`🛑 البوت ${botId} تجاوز الحد الأقصى للمحاولات (${MAX_RECONNECT})، توقف.`);
+                    reconnectAttempts[botId] = 0;
+                    return;
+                }
+
+                // ✅ exponential backoff: 5s, 10s, 20s, 40s, 80s
+                const delay = 5000 * Math.pow(2, reconnectAttempts[botId] - 1);
+                console.log(`⚠️ إعادة اتصال البوت ${botId} بعد ${delay / 1000}s (محاولة ${reconnectAttempts[botId]}/${MAX_RECONNECT})...`);
+                setTimeout(() => startEngine(bot), delay);
             }
 
         } else if (connection === 'open') {
-            console.log(`✅ البوت ${botId} متصل بواتساب`);
+            console.log(`✅ البوت ${botId} متصل`);
+            reconnectAttempts[botId] = 0; // ✅ reset عند النجاح
             if (global.qrCodes) delete global.qrCodes[botId];
         }
     });
@@ -340,10 +316,8 @@ async function startEngine(bot) {
 
             const sheetUrl  = res.rows[0]?.sheet_url;
             const sheetData = await getSheetData(sheetUrl, botId);
-
-            const history = await getConversationHistory(botId, jid);
-
-            const reply = await getAIResponse(text, systemPrompt, sheetData, history);
+            const history   = await getConversationHistory(botId, jid);
+            const reply     = await getAIResponse(text, systemPrompt, sheetData, history);
             if (!reply) return;
 
             await saveToMemory(botId, jid, 'user', text);
@@ -355,7 +329,6 @@ async function startEngine(bot) {
             if (productInfo?.videoUrl) finalText += `\n🎥 شاهد الفيديو: ${productInfo.videoUrl}`;
 
             await sock.sendMessage(jid, { text: finalText });
-
             await saveMessage(botId, jid, text, reply);
 
         } catch (err) {
@@ -367,9 +340,6 @@ async function startEngine(bot) {
     return sock;
 }
 
-// ─────────────────────────────────────────────
-// إيقاف بوت
-// ─────────────────────────────────────────────
 function stopEngine(botId) {
     const sock = activeBots[botId];
     if (sock) {
@@ -377,13 +347,11 @@ function stopEngine(botId) {
         delete activeBots[botId];
     }
     delete sheetCache[botId];
+    reconnectAttempts[botId] = 0;
     if (global.qrCodes) delete global.qrCodes[botId];
     console.log(`🛑 تم إيقاف البوت ${botId}`);
 }
 
-// ─────────────────────────────────────────────
-// التحقق إذا البوت شغال
-// ─────────────────────────────────────────────
 function isEngineRunning(botId) {
     return !!activeBots[botId];
 }
