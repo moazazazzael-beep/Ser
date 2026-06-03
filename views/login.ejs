@@ -50,7 +50,7 @@ body{
   width:100%;background:rgba(255,255,255,0.03);
   border:1px solid var(--border);border-radius:12px;
   color:var(--text);font-family:'Cairo',sans-serif;
-  font-size:0.9rem;padding:0.8rem 1rem 0.8rem 1rem;padding-right:2.8rem;
+  font-size:0.9rem;padding:0.8rem 1rem;padding-right:2.8rem;
   transition:border-color 0.2s,box-shadow 0.2s;
 }
 .input-wrap input:focus{outline:none;border-color:rgba(59,130,246,0.5);box-shadow:0 0 0 3px rgba(59,130,246,0.1);}
@@ -72,45 +72,6 @@ body{
 .footer-link{text-align:center;margin-top:1.5rem;font-size:0.82rem;color:var(--muted);}
 .footer-link a{color:var(--blue);text-decoration:none;font-weight:700;}
 .footer-link a:hover{color:#60a5fa;}
-
-/* ===== PENDING MODAL ===== */
-.modal-overlay{
-  display:none;position:fixed;inset:0;z-index:100;
-  background:rgba(0,0,0,0.7);backdrop-filter:blur(8px);
-  align-items:center;justify-content:center;padding:1.5rem;
-}
-.modal-overlay.show{display:flex;animation:fadeIn 0.3s ease;}
-@keyframes fadeIn{from{opacity:0}to{opacity:1}}
-.modal{
-  background:var(--surface);border:1px solid var(--border);
-  border-radius:24px;padding:2.5rem;max-width:380px;width:100%;
-  text-align:center;position:relative;
-  box-shadow:0 40px 100px rgba(0,0,0,0.6);
-  animation:scaleIn 0.3s ease;
-}
-@keyframes scaleIn{from{transform:scale(0.9);opacity:0}to{transform:scale(1);opacity:1}}
-.modal::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;border-radius:24px 24px 0 0;background:linear-gradient(90deg,transparent,rgba(251,191,36,0.5),transparent);}
-.modal-icon{
-  width:64px;height:64px;border-radius:50%;
-  background:rgba(251,191,36,0.1);border:1px solid rgba(251,191,36,0.2);
-  display:flex;align-items:center;justify-content:center;
-  font-size:1.8rem;margin:0 auto 1.25rem;
-}
-.modal h2{font-size:1.2rem;font-weight:900;color:#fff;margin-bottom:0.5rem;}
-.modal p{font-size:0.85rem;color:var(--muted);line-height:1.7;margin-bottom:1.75rem;}
-.modal p strong{color:var(--text);}
-.btn-whatsapp{
-  display:inline-flex;align-items:center;gap:0.6rem;
-  padding:0.85rem 2rem;border-radius:12px;
-  background:linear-gradient(135deg,#22c55e,#16a34a);
-  color:#fff;text-decoration:none;
-  font-family:'Cairo',sans-serif;font-size:0.95rem;font-weight:800;
-  box-shadow:0 4px 20px rgba(34,197,94,0.35);
-  transition:all 0.25s;
-}
-.btn-whatsapp:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(34,197,94,0.5);color:#fff;}
-.btn-whatsapp i{font-size:1.1rem;}
-.modal-note{font-size:0.72rem;color:var(--muted);margin-top:1rem;}
 </style>
 </head>
 <body>
@@ -118,7 +79,6 @@ body{
 <div class="bg-blob bg-blob-1"></div>
 <div class="bg-blob bg-blob-2"></div>
 
-<!-- LOGIN CARD -->
 <div class="card">
   <div class="logo">
     <div class="logo-icon"><i class="fas fa-robot"></i></div>
@@ -129,24 +89,25 @@ body{
     <p>سجل الدخول لإدارة بوتاتك الذكية</p>
   </div>
 
-  <form id="loginForm">
+  <form action="/login" method="POST">
     <div class="field">
       <label>البريد الإلكتروني</label>
       <div class="input-wrap">
         <i class="fas fa-envelope"></i>
-        <input type="email" id="emailInput" placeholder="example@gmail.com" required>
+        <input type="email" name="email" placeholder="example@gmail.com" required>
       </div>
     </div>
     <div class="field">
       <label>كلمة المرور</label>
       <div class="input-wrap">
         <i class="fas fa-lock"></i>
-        <input type="password" id="passwordInput" placeholder="••••••••" required>
+        <input type="password" name="password" placeholder="••••••••" required>
       </div>
     </div>
-    <button type="submit" class="btn-login" id="loginBtn">
+    <button type="submit" class="btn-login">
       <span class="btn-shine"></span>
-      <span id="btnText"><i class="fas fa-sign-in-alt" style="margin-left:0.5rem;"></i>تسجيل الدخول</span>
+      <i class="fas fa-sign-in-alt" style="margin-left:0.5rem;"></i>
+      تسجيل الدخول
     </button>
   </form>
 
@@ -154,65 +115,5 @@ body{
     ليس لديك حساب؟ <a href="/register">إنشاء حساب جديد</a>
   </div>
 </div>
-
-<!-- PENDING MODAL -->
-<div class="modal-overlay" id="pendingModal">
-  <div class="modal">
-    <div class="modal-icon">⏳</div>
-    <h2>الحساب قيد المراجعة</h2>
-    <p>
-      شكراً لتسجيلك في <strong>NexaBot</strong>!<br>
-      حسابك لم يُفعَّل بعد. تواصل معنا لتفعيله والبدء فوراً.
-    </p>
-    <a href="https://wa.me/201009287063?text=مرحباً، أريد تفعيل حسابي في NexaBot" class="btn-whatsapp" target="_blank">
-      <i class="fab fa-whatsapp"></i>
-      تواصل معنا على واتساب
-    </a>
-    <div class="modal-note">سيتم الرد خلال دقائق ✨</div>
-  </div>
-</div>
-
-<script>
-document.getElementById('loginForm').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const btn = document.getElementById('loginBtn');
-  const btnText = document.getElementById('btnText');
-  
-  btn.disabled = true;
-  btnText.innerHTML = '<i class="fas fa-spinner fa-spin" style="margin-left:0.5rem;"></i>جاري الدخول...';
-
-  const res = await fetch('/login', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: `email=${encodeURIComponent(document.getElementById('emailInput').value)}&password=${encodeURIComponent(document.getElementById('passwordInput').value)}`,
-    redirect: 'manual'
-  });
-
-  const text = await res.text();
-
-  if (res.type === 'opaqueredirect' || res.redirected) {
-    window.location.href = res.url || '/dashboard';
-  } else if (text.includes('غير مفعل')) {
-    document.getElementById('pendingModal').classList.add('show');
-    btn.disabled = false;
-    btnText.innerHTML = '<i class="fas fa-sign-in-alt" style="margin-left:0.5rem;"></i>تسجيل الدخول';
-  } else if (text.includes('غير صحيحة')) {
-    btn.disabled = false;
-    btnText.innerHTML = '<i class="fas fa-sign-in-alt" style="margin-left:0.5rem;"></i>تسجيل الدخول';
-    document.getElementById('emailInput').style.borderColor = 'rgba(239,68,68,0.5)';
-    document.getElementById('passwordInput').style.borderColor = 'rgba(239,68,68,0.5)';
-    setTimeout(() => {
-      document.getElementById('emailInput').style.borderColor = '';
-      document.getElementById('passwordInput').style.borderColor = '';
-    }, 2000);
-  } else if (text.includes('محاولات كثيرة')) {
-    alert('❌ محاولات كثيرة، حاول بعد 15 دقيقة.');
-    btn.disabled = false;
-    btnText.innerHTML = '<i class="fas fa-sign-in-alt" style="margin-left:0.5rem;"></i>تسجيل الدخول';
-  } else {
-    window.location.href = '/dashboard';
-  }
-});
-</script>
 </body>
 </html>
