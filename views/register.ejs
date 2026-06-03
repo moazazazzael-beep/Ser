@@ -74,32 +74,12 @@ body{
   box-shadow:0 4px 20px var(--blue-glow);
 }
 .btn-register:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(59,130,246,0.5);}
-.btn-register:disabled{opacity:0.7;transform:none;cursor:not-allowed;}
 .btn-shine{position:absolute;top:0;left:-100%;width:60%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.15),transparent);transition:left 0.5s;}
 .btn-register:hover .btn-shine{left:150%;}
 
 .footer-link{text-align:center;margin-top:1.5rem;font-size:0.82rem;color:var(--muted);}
 .footer-link a{color:var(--blue);text-decoration:none;font-weight:700;}
 .footer-link a:hover{color:#60a5fa;}
-
-/* SUCCESS MODAL */
-.modal-overlay{display:none;position:fixed;inset:0;z-index:100;background:rgba(0,0,0,0.7);backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:1.5rem;}
-.modal-overlay.show{display:flex;animation:fadeIn 0.3s ease;}
-@keyframes fadeIn{from{opacity:0}to{opacity:1}}
-.modal{background:var(--surface);border:1px solid var(--border);border-radius:24px;padding:2.5rem;max-width:380px;width:100%;text-align:center;position:relative;box-shadow:0 40px 100px rgba(0,0,0,0.6);animation:scaleIn 0.3s ease;}
-@keyframes scaleIn{from{transform:scale(0.9);opacity:0}to{transform:scale(1);opacity:1}}
-.modal::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;border-radius:24px 24px 0 0;background:linear-gradient(90deg,transparent,rgba(34,197,94,0.5),transparent);}
-.modal-icon{width:64px;height:64px;border-radius:50%;background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.2);display:flex;align-items:center;justify-content:center;font-size:1.8rem;margin:0 auto 1.25rem;}
-.modal h2{font-size:1.2rem;font-weight:900;color:#fff;margin-bottom:0.5rem;}
-.modal p{font-size:0.85rem;color:var(--muted);line-height:1.7;margin-bottom:1.75rem;}
-.modal p strong{color:var(--text);}
-.btn-whatsapp{display:inline-flex;align-items:center;gap:0.6rem;padding:0.85rem 2rem;border-radius:12px;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;text-decoration:none;font-family:'Cairo',sans-serif;font-size:0.95rem;font-weight:800;box-shadow:0 4px 20px rgba(34,197,94,0.35);transition:all 0.25s;}
-.btn-whatsapp:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(34,197,94,0.5);color:#fff;}
-.modal-note{font-size:0.72rem;color:var(--muted);margin-top:1rem;}
-
-/* ERROR */
-.error-msg{font-size:0.78rem;color:#fca5a5;margin-top:0.75rem;text-align:center;display:none;}
-.error-msg.show{display:block;}
 </style>
 </head>
 <body>
@@ -117,92 +97,37 @@ body{
     <p>أنشئ حسابك وابدأ أتمتة أعمالك بذكاء</p>
   </div>
 
-  <form id="registerForm">
+  <form action="/register" method="POST">
     <div class="field">
       <label>البريد الإلكتروني</label>
       <div class="input-wrap">
         <i class="fas fa-envelope"></i>
-        <input type="email" id="emailInput" placeholder="example@gmail.com" required>
+        <input type="email" name="email" placeholder="example@gmail.com" required>
       </div>
     </div>
     <div class="field">
       <label>كلمة المرور</label>
       <div class="input-wrap">
         <i class="fas fa-lock"></i>
-        <input type="password" id="passwordInput" placeholder="6 أحرف على الأقل" required minlength="6">
+        <input type="password" name="password" placeholder="6 أحرف على الأقل" required minlength="6">
       </div>
     </div>
 
     <div class="note-box">
       <i class="fas fa-info-circle"></i>
-      <span>بعد التسجيل سيتم مراجعة حسابك وتفعيله من قِبل الإدارة. ستتلقى إشعاراً عند التفعيل.</span>
+      <span>بعد التسجيل سيتم مراجعة حسابك وتفعيله من قِبل الإدارة.</span>
     </div>
 
-    <button type="submit" class="btn-register" id="regBtn">
+    <button type="submit" class="btn-register">
       <span class="btn-shine"></span>
-      <span id="btnText"><i class="fas fa-user-plus" style="margin-left:0.5rem;"></i>إنشاء الحساب</span>
+      <i class="fas fa-user-plus" style="margin-left:0.5rem;"></i>
+      إنشاء الحساب
     </button>
-    <div class="error-msg" id="errorMsg"></div>
   </form>
 
   <div class="footer-link">
     هل لديك حساب بالفعل؟ <a href="/login">تسجيل الدخول</a>
   </div>
 </div>
-
-<!-- SUCCESS MODAL -->
-<div class="modal-overlay" id="successModal">
-  <div class="modal">
-    <div class="modal-icon">✅</div>
-    <h2>تم إنشاء حسابك!</h2>
-    <p>
-      تم تسجيل بياناتك بنجاح 🎉<br>
-      حسابك الآن <strong>قيد المراجعة</strong>. تواصل معنا على واتساب لتفعيله والبدء فوراً.
-    </p>
-    <a href="https://wa.me/201009287063?text=مرحباً، سجلت للتو في NexaBot وأريد تفعيل حسابي" class="btn-whatsapp" target="_blank">
-      <i class="fab fa-whatsapp"></i>
-      تواصل لتفعيل الحساب
-    </a>
-    <div class="modal-note">سيتم الرد خلال دقائق ✨</div>
-  </div>
-</div>
-
-<script>
-document.getElementById('registerForm').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const btn = document.getElementById('regBtn');
-  const btnText = document.getElementById('btnText');
-  const errorMsg = document.getElementById('errorMsg');
-
-  btn.disabled = true;
-  btnText.innerHTML = '<i class="fas fa-spinner fa-spin" style="margin-left:0.5rem;"></i>جاري الإنشاء...';
-  errorMsg.classList.remove('show');
-
-  const res = await fetch('/register', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: `email=${encodeURIComponent(document.getElementById('emailInput').value)}&password=${encodeURIComponent(document.getElementById('passwordInput').value)}`,
-    redirect: 'manual'
-  });
-
-  const text = await res.text();
-
-  if (res.type === 'opaqueredirect' || res.redirected || text.includes('login')) {
-    document.getElementById('successModal').classList.add('show');
-  } else if (text.includes('موجود')) {
-    errorMsg.textContent = '⚠️ البريد الإلكتروني مسجل بالفعل، جرب تسجيل الدخول.';
-    errorMsg.classList.add('show');
-    btn.disabled = false;
-    btnText.innerHTML = '<i class="fas fa-user-plus" style="margin-left:0.5rem;"></i>إنشاء الحساب';
-  } else if (text.includes('تجاوز')) {
-    errorMsg.textContent = '❌ تم تجاوز حد التسجيل، حاول بعد ساعة.';
-    errorMsg.classList.add('show');
-    btn.disabled = false;
-    btnText.innerHTML = '<i class="fas fa-user-plus" style="margin-left:0.5rem;"></i>إنشاء الحساب';
-  } else {
-    document.getElementById('successModal').classList.add('show');
-  }
-});
-</script>
 </body>
 </html>
