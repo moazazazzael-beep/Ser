@@ -112,6 +112,7 @@ app.post('/delete-client', isAdmin, async (req, res) => {
     res.redirect('/admin-panel');
 });
 
+// ✅ dashboard مع الإحصائيات والمحادثات
 app.get('/dashboard', isAuthenticated, async (req, res) => {
     const clientId = req.session.user.id;
 
@@ -122,9 +123,21 @@ app.get('/dashboard', isAuthenticated, async (req, res) => {
 
     try {
         const resDb = await db.query("SELECT * FROM bots WHERE client_id = $1", [clientId]);
+
+        const totalRes = await db.query("SELECT COUNT(*) FROM messages WHERE client_id = $1", [clientId]);
+        const todayRes = await db.query("SELECT COUNT(*) FROM messages WHERE client_id = $1 AND created_at::date = CURRENT_DATE", [clientId]);
+        const contactsRes = await db.query("SELECT COUNT(DISTINCT sender) FROM messages WHERE client_id = $1", [clientId]);
+        const messagesRes = await db.query("SELECT * FROM messages WHERE client_id = $1 ORDER BY created_at DESC LIMIT 20", [clientId]);
+
         res.render('dashboard', {
             botData: resDb.rows[0],
-            qr: global.qrCodes?.[clientId] || null
+            qr: global.qrCodes?.[clientId] || null,
+            stats: {
+                total: totalRes.rows[0].count,
+                today: todayRes.rows[0].count,
+                contacts: contactsRes.rows[0].count
+            },
+            messages: messagesRes.rows
         });
     } catch (err) {
         console.error(err);
