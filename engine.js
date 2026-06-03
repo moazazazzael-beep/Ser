@@ -31,7 +31,6 @@ function extractImageUrl(sheetData, aiReply) {
         for (const row of rows) {
             for (const cell of row) {
                 const clean = cell.trim().replace(/"/g, '');
-                // لو الرد يحتوي على اسم المنتج الموجود في نفس السطر اللي فيه رابط صورة
                 if (
                     (clean.startsWith('http://') || clean.startsWith('https://')) &&
                     row.some(c => aiReply.includes(c.trim().replace(/"/g, '')))
@@ -64,6 +63,18 @@ async function getAIResponse(userMessage, systemPrompt, sheetData) {
     } catch (e) {
         console.error("خطأ في الاتصال بـ Groq:", e.message);
         return null;
+    }
+}
+
+// ✅ حفظ المحادثة في قاعدة البيانات
+async function saveMessage(clientId, sender, message, reply) {
+    try {
+        await db.query(
+            "INSERT INTO messages (client_id, sender, message, reply) VALUES ($1, $2, $3, $4)",
+            [clientId, sender, message, reply]
+        );
+    } catch (e) {
+        console.error("خطأ في حفظ الرسالة:", e.message);
     }
 }
 
@@ -141,15 +152,16 @@ async function startEngine(bot) {
             const imageUrl = extractImageUrl(sheetData, reply);
 
             if (imageUrl) {
-                // ابعت الصورة مع الرد كـ caption
                 await sock.sendMessage(jid, {
                     image: { url: imageUrl },
                     caption: reply
                 });
             } else {
-                // ابعت نص فقط
                 await sock.sendMessage(jid, { text: reply });
             }
+
+            // ✅ احفظ المحادثة في قاعدة البيانات
+            await saveMessage(bot.client_id, jid, text, reply);
 
         } catch (err) {
             console.error("خطأ في معالجة الرسالة:", err);
