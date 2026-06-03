@@ -13,6 +13,102 @@ const sheetCache = {};
 const CACHE_TTL = 5 * 60 * 1000;
 
 // ─────────────────────────────────────────────
+// ✅ جلب جلسة البوت من الداتابيز
+// ─────────────────────────────────────────────
+async function loadSessionFromDB(botId) {
+    try {
+        const res = await db.query("SELECT creds, keys FROM auth_sessions WHERE bot_id = $1", [botId]);
+        if (!res.rows[0]) return null;
+        return {
+            creds: JSON.parse(res.rows[0].creds),
+            keys:  JSON.parse(res.rows[0].keys)
+        };
+    } catch (e) {
+        console.error("خطأ في جلب الجلسة:", e.message);
+        return null;
+    }
+}
+
+// ─────────────────────────────────────────────
+// ✅ حفظ جلسة البوت في الداتابيز
+// ─────────────────────────────────────────────
+async function saveSessionToDB(botId, creds, keys) {
+    try {
+        await db.query(
+            `INSERT INTO auth_sessions (bot_id, creds, keys, updated_at)
+             VALUES ($1, $2, $3, NOW())
+             ON CONFLICT (bot_id) DO UPDATE
+             SET creds = $2, keys = $3, updated_at = NOW()`,
+            [botId, JSON.stringify(creds), JSON.stringify(keys)]
+        );
+    } catch (e) {
+        console.error("خطأ في حفظ الجلسة:", e.message);
+    }
+}
+
+// ─────────────────────────────────────────────
+// ✅ حذف جلسة البوت من الداتابيز
+// ─────────────────────────────────────────────
+async function deleteSessionFromDB(botId) {
+    try {
+        await db.query("DELETE FROM auth_sessions WHERE bot_id = $1", [botId]);
+    } catch (e) {
+        console.error("خطأ في حذف الجلسة:", e.message);
+    }
+}
+
+// ─────────────────────────────────────────────
+// ✅ useDBAuthState — بديل useMultiFileAuthState يخزن في DB
+// ─────────────────────────────────────────────
+async function useDBAuthState(botId) {
+    const session = await loadSessionFromDB(botId);
+
+    let creds = session?.creds || null;
+    let keys  = session?.keys  || {};
+
+    // لو مفيش جلسة محفوظة، ابدأ من الصفر
+    if (!creds) {
+        const { state } = await useMultiFileAuthState(`/tmp/auth_init_${botId}`);
+        creds = state.authState.creds;
+        keys  = {};
+        // نظّف الـ temp folder
+        try { fs.rmSync(`/tmp/auth_init_${botId}`, { recursive: true, force: true }); } catch (e) {}
+    }
+
+    const state = {
+        creds,
+        keys: {
+            get: (type, ids) => {
+                const data = {};
+                for (const id of ids) {
+                    const val = keys[`${type}-${id}`];
+                    if (val) data[id] = val;
+                }
+                return data;
+            },
+            set: async (data) => {
+                for (const [category, categoryData] of Object.entries(data)) {
+                    for (const [id, value] of Object.entries(categoryData || {})) {
+                        if (value) {
+                            keys[`${category}-${id}`] = value;
+                        } else {
+                            delete keys[`${category}-${id}`];
+                        }
+                    }
+                }
+                await saveSessionToDB(botId, creds, keys);
+            }
+        }
+    };
+
+    const saveCreds = async () => {
+        await saveSessionToDB(botId, creds, keys);
+    };
+
+    return { state, saveCreds };
+}
+
+// ─────────────────────────────────────────────
 // قراءة Google Sheet
 // الأعمدة: اسم المنتج | السعر | الوصف | رابط الموقع | رابط الفيديو
 // ─────────────────────────────────────────────
@@ -97,7 +193,6 @@ async function getConversationHistory(botId, customerJid) {
              ORDER BY created_at DESC LIMIT 6`,
             [botId, customerJid]
         );
-        // نعكس الترتيب عشان يكون من الأقدم للأحدث
         return res.rows.reverse();
     } catch (e) {
         console.error("خطأ في جلب المحادثة:", e.message);
@@ -114,7 +209,6 @@ async function saveToMemory(botId, customerJid, role, content) {
             "INSERT INTO conversations (bot_id, customer_jid, role, content) VALUES ($1, $2, $3, $4)",
             [botId, customerJid, role, content]
         );
-        // ✅ امسح القديم — خلي الذاكرة أقصى 20 رسالة لكل عميل
         await db.query(
             `DELETE FROM conversations WHERE id IN (
                 SELECT id FROM conversations
@@ -142,11 +236,10 @@ async function getAIResponse(userMessage, systemPrompt, sheetData, history) {
         fullPrompt += `\n\n📋 بيانات المنتجات المتاحة:\n${sheetText}\n\nتعليمات مهمة:\n- استخدم هذه البيانات للرد بدقة\n- اذكر اسم المنتج بالضبط كما هو مكتوب\n- لا ترد على أسئلة خارج نطاق بياناتك`;
     }
 
-    // ✅ بناء messages مع التاريخ
     const messages = [
         { role: "system", content: fullPrompt },
-        ...history,                                      // الذاكرة
-        { role: "user",   content: userMessage }         // الرسالة الحالية
+        ...history,
+        { role: "user",   content: userMessage }
     ];
 
     try {
@@ -185,10 +278,8 @@ async function startEngine(bot) {
     const botId = bot.bot_id;
     if (activeBots[botId]) return activeBots[botId];
 
-    const sessionPath = `./auth_info/bot_${botId}`;
-    if (!fs.existsSync(sessionPath)) fs.mkdirSync(sessionPath, { recursive: true });
-
-    const { state, saveCreds } = await useMultiFileAuthState(sessionPath);
+    // ✅ جلب الجلسة من الداتابيز بدل الـ filesystem
+    const { state, saveCreds } = await useDBAuthState(botId);
     const { version } = await fetchLatestBaileysVersion();
 
     const sock = makeWASocket({
@@ -216,7 +307,8 @@ async function startEngine(bot) {
             if (loggedOut) {
                 console.log(`❌ تم تسجيل خروج البوت ${botId} من واتساب`);
                 if (global.qrCodes) delete global.qrCodes[botId];
-                try { fs.rmSync(sessionPath, { recursive: true, force: true }); } catch (e) {}
+                // ✅ امسح الجلسة من الداتابيز
+                await deleteSessionFromDB(botId);
             } else {
                 console.log(`⚠️ إعادة اتصال البوت ${botId}...`);
                 setTimeout(() => startEngine(bot), 5000);
@@ -233,13 +325,12 @@ async function startEngine(bot) {
         if (!msg.message || msg.key.fromMe) return;
 
         const jid = msg.key.remoteJid;
-        if (jid.endsWith('@g.us')) return; // تجاهل الجروبات
+        if (jid.endsWith('@g.us')) return;
 
         try {
             const text = msg.message.conversation || msg.message.extendedTextMessage?.text;
-            if (!text) return; // تجاهل الميديا
+            if (!text) return;
 
-            // ✅ جلب إعدادات البوت
             const res = await db.query(
                 "SELECT prompt, sheet_url FROM bots WHERE id = $1",
                 [botId]
@@ -250,17 +341,14 @@ async function startEngine(bot) {
             const sheetUrl  = res.rows[0]?.sheet_url;
             const sheetData = await getSheetData(sheetUrl, botId);
 
-            // ✅ جلب ذاكرة المحادثة مع العميل ده
             const history = await getConversationHistory(botId, jid);
 
             const reply = await getAIResponse(text, systemPrompt, sheetData, history);
             if (!reply) return;
 
-            // ✅ حفظ الرسالة والرد في الذاكرة
             await saveToMemory(botId, jid, 'user', text);
             await saveToMemory(botId, jid, 'assistant', reply);
 
-            // ✅ إضافة روابط المنتج للرد
             const productInfo = extractProductInfo(sheetData, reply);
             let finalText = reply;
             if (productInfo?.siteUrl)  finalText += `\n\n🌐 رابط المنتج: ${productInfo.siteUrl}`;
@@ -268,7 +356,6 @@ async function startEngine(bot) {
 
             await sock.sendMessage(jid, { text: finalText });
 
-            // ✅ حفظ في جدول messages للداشبورد
             await saveMessage(botId, jid, text, reply);
 
         } catch (err) {
