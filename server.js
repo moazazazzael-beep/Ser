@@ -9,10 +9,9 @@ const rateLimit = require('express-rate-limit');
 const app = express();
 const PORT = process.env.PORT || 8080;
 
-// ✅ ضروري على Railway عشان rate limit و session يشتغلوا صح
+// ✅ ضروري على Railway
 app.set('trust proxy', 1);
 
-// ✅ SESSION_SECRET إجباري
 if (!process.env.SESSION_SECRET) {
     console.error("❌ خطأ: SESSION_SECRET غير موجود في متغيرات البيئة!");
     process.exit(1);
@@ -110,14 +109,14 @@ app.post('/login', loginLimiter, async (req, res) => {
             return res.redirect('/admin-panel');
         }
 
-        // ✅ جيب كل البوتات بتاعت المستخدم وشغّلهم
+        // ✅ شغّل بوتات المستخدم بـ bot_id
         const botsRes = await db.query(
             "SELECT * FROM bots WHERE user_id = $1 AND is_active = true",
             [user.id]
         );
         for (const bot of botsRes.rows) {
-            if (!isEngineRunning(bot.client_id)) {
-                startEngine({ client_id: bot.client_id, client_name: bot.client_name || 'NexaBot' });
+            if (!isEngineRunning(bot.id)) {
+                startEngine({ bot_id: bot.id, client_name: bot.client_name || 'NexaBot' });
             }
         }
 
@@ -136,8 +135,8 @@ app.get('/logout', async (req, res) => {
     const userId = req.session.user?.id;
     req.session.destroy(async () => {
         if (userId) {
-            const botsRes = await db.query("SELECT client_id FROM bots WHERE user_id = $1", [userId]);
-            for (const bot of botsRes.rows) stopEngine(bot.client_id);
+            const botsRes = await db.query("SELECT id FROM bots WHERE user_id = $1", [userId]);
+            for (const bot of botsRes.rows) stopEngine(bot.id);
         }
         res.redirect('/login');
     });
@@ -157,14 +156,14 @@ app.get('/dashboard', isAuthenticated, async (req, res) => {
         const bots = botsRes.rows;
 
         const botsWithStats = await Promise.all(bots.map(async (bot) => {
-            const total    = await db.query("SELECT COUNT(*) FROM messages WHERE client_id = $1", [bot.client_id]);
-            const today    = await db.query("SELECT COUNT(*) FROM messages WHERE client_id = $1 AND created_at::date = CURRENT_DATE", [bot.client_id]);
-            const contacts = await db.query("SELECT COUNT(DISTINCT sender) FROM messages WHERE client_id = $1", [bot.client_id]);
-            const messages = await db.query("SELECT * FROM messages WHERE client_id = $1 ORDER BY created_at DESC LIMIT 10", [bot.client_id]);
+            const total    = await db.query("SELECT COUNT(*) FROM messages WHERE client_id = $1", [String(bot.id)]);
+            const today    = await db.query("SELECT COUNT(*) FROM messages WHERE client_id = $1 AND created_at::date = CURRENT_DATE", [String(bot.id)]);
+            const contacts = await db.query("SELECT COUNT(DISTINCT sender) FROM messages WHERE client_id = $1", [String(bot.id)]);
+            const messages = await db.query("SELECT * FROM messages WHERE client_id = $1 ORDER BY created_at DESC LIMIT 10", [String(bot.id)]);
             return {
                 ...bot,
-                connected: isEngineRunning(bot.client_id),
-                qr: global.qrCodes?.[bot.client_id] || null,
+                connected: isEngineRunning(bot.id),
+                qr: global.qrCodes?.[bot.id] || null,
                 stats: {
                     total:    total.rows[0].count,
                     today:    today.rows[0].count,
@@ -199,13 +198,13 @@ app.post('/add-bot', isAuthenticated, async (req, res) => {
             return res.status(403).send("❌ وصلت للحد الأقصى (بوتين).");
         }
         const { bot_name } = req.body;
-        const clientId = `bot_${userId}_${Date.now()}`;
-        await db.query(
-            "INSERT INTO bots (user_id, client_name, client_id, prompt, is_active) VALUES ($1, $2, $3, $4, true)",
-            [userId, bot_name || 'NexaBot', clientId, "أنت مساعد ذكي."]
+        const result = await db.query(
+            "INSERT INTO bots (user_id, client_name, client_id, prompt, is_active) VALUES ($1, $2, $3, $4, true) RETURNING id",
+            [userId, bot_name || 'NexaBot', `bot_${userId}_${Date.now()}`, "أنت مساعد ذكي."]
         );
-        // ✅ شغّل البوت فور إضافته
-        startEngine({ client_id: clientId, client_name: bot_name || 'NexaBot' });
+        const newBotId = result.rows[0].id;
+        // ✅ شغّل البوت فور إضافته بـ bot_id
+        startEngine({ bot_id: newBotId, client_name: bot_name || 'NexaBot' });
         res.redirect('/dashboard');
     } catch (err) {
         console.error(err);
@@ -221,13 +220,13 @@ app.post('/delete-bot', isAuthenticated, async (req, res) => {
     const botId  = parseInt(req.body.bot_id);
     try {
         const check = await db.query(
-            "SELECT client_id FROM bots WHERE id = $1 AND user_id = $2",
+            "SELECT id FROM bots WHERE id = $1 AND user_id = $2",
             [botId, userId]
         );
         if (!check.rows[0]) return res.status(403).send("🚫 غير مصرح.");
 
-        stopEngine(check.rows[0].client_id);
-        await db.query("DELETE FROM messages WHERE client_id = $1", [check.rows[0].client_id]);
+        stopEngine(botId);
+        await db.query("DELETE FROM messages WHERE client_id = $1", [String(botId)]);
         await db.query("DELETE FROM conversations WHERE bot_id = $1", [botId]);
         await db.query("DELETE FROM bots WHERE id = $1", [botId]);
         res.redirect('/dashboard');
@@ -277,8 +276,8 @@ app.post('/activate-client', isAdmin, async (req, res) => {
 app.post('/delete-client', isAdmin, async (req, res) => {
     try {
         const userId = req.body.id;
-        const botsRes = await db.query("SELECT client_id FROM bots WHERE user_id = $1", [userId]);
-        for (const bot of botsRes.rows) stopEngine(bot.client_id);
+        const botsRes = await db.query("SELECT id FROM bots WHERE user_id = $1", [userId]);
+        for (const bot of botsRes.rows) stopEngine(bot.id);
         await admin.deleteUser(userId);
         res.redirect('/admin-panel');
     } catch (err) {
@@ -287,15 +286,15 @@ app.post('/delete-client', isAdmin, async (req, res) => {
 });
 
 // ─────────────────────────────────────────────
-// ✅ تشغيل كل البوتات النشطة عند بدء السيرفر
+// ✅ تشغيل كل البوتات عند بدء السيرفر
 // ─────────────────────────────────────────────
 app.listen(PORT, '0.0.0.0', async () => {
     console.log(`🚀 النظام يعمل بنجاح على المنفذ ${PORT}`);
     try {
         const botsRes = await db.query("SELECT * FROM bots WHERE is_active = true");
         for (const bot of botsRes.rows) {
-            console.log(`🔄 تشغيل البوت ${bot.client_id} عند الإقلاع...`);
-            startEngine({ client_id: bot.client_id, client_name: bot.client_name || 'NexaBot' });
+            console.log(`🔄 تشغيل البوت ${bot.id} عند الإقلاع...`);
+            startEngine({ bot_id: bot.id, client_name: bot.client_name || 'NexaBot' });
         }
     } catch (e) {
         console.error("خطأ في تشغيل البوتات عند الإقلاع:", e.message);
