@@ -69,7 +69,7 @@ async function useDBAuthState(botId) {
     // لو مفيش جلسة محفوظة، ابدأ من الصفر
     if (!creds) {
         const { state } = await useMultiFileAuthState(`/tmp/auth_init_${botId}`);
-        creds = state.authState.creds;
+        creds = state.creds;
         keys  = {};
         // نظّف الـ temp folder
         try { fs.rmSync(`/tmp/auth_init_${botId}`, { recursive: true, force: true }); } catch (e) {}
