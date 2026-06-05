@@ -236,7 +236,21 @@ async function saveMessage(botId, sender, message, reply) {
 }
 
 async function startEngine(bot) {
-    const botId = bot.bot_id;
+    // التعديل: التأكد من أن الـ ID هو رقم صحيح
+    const botId = parseInt(bot.bot_id); 
+    
+    // التعديل: شرط أمان للتحقق من وجود البوت في قاعدة البيانات قبل التشغيل
+    try {
+        const check = await db.query("SELECT id FROM bots WHERE id = $1", [botId]);
+        if (check.rows.length === 0) {
+            console.log(`⚠️ البوت رقم ${botId} غير مسجل في جدول bots، لن يتم تشغيله.`);
+            return;
+        }
+    } catch (err) {
+        console.error(`خطأ أثناء التحقق من وجود البوت ${botId}:`, err);
+        return;
+    }
+
     if (activeBots[botId]) return activeBots[botId];
 
     reconnectAttempts[botId] = reconnectAttempts[botId] || 0;
@@ -269,7 +283,6 @@ async function startEngine(bot) {
             const loggedOut  = statusCode === DisconnectReason.loggedOut;
             delete activeBots[botId];
 
-            // منع إعادة الاتصال إذا لم تكن هناك بيانات جلسة (بانتظار مسح QR)
             if (!state.creds || !state.creds.me) {
                 console.log(`ℹ️ البوت ${botId} بانتظار مسح كود QR...`);
                 return;
@@ -312,10 +325,9 @@ async function startEngine(bot) {
             const text = msg.message.conversation || msg.message.extendedTextMessage?.text;
             if (!text) return;
 
-            // تم التعديل لاستخدام parseInt(botId) ومطابقة id في قاعدة البيانات
             const res = await db.query(
                 "SELECT prompt, sheet_url FROM bots WHERE id = $1",
-                [parseInt(botId)]
+                [botId]
             );
             const systemPrompt = res.rows[0]?.prompt || null;
             if (!systemPrompt) return;
