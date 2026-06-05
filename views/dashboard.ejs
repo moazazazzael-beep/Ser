@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NexaBot | لوحة التحكم</title>
+    <title>NexaBot | لوحة الإدارة</title>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <style>
@@ -13,113 +13,81 @@
             --green: #22c55e; --red: #ef4444; --bg: #060d1a; --surface: #0d1b2e;
             --border: rgba(59,130,246,0.15); --text: #e2e8f0; --muted: #64748b;
         }
-        body { background: var(--bg); color: var(--text); font-family: 'Cairo', sans-serif; min-height: 100vh; overflow-x: hidden; }
+        body { background: var(--bg); color: var(--text); font-family: 'Cairo', sans-serif; min-height: 100vh; }
         .bg-grid { position: fixed; inset: 0; z-index: 0; background-image: linear-gradient(rgba(59,130,246,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(59,130,246,0.04) 1px, transparent 1px); background-size: 50px 50px; }
         .bg-blob { position: fixed; z-index: 0; border-radius: 50%; filter: blur(100px); pointer-events: none; }
-        .bg-blob-1 { width: 500px; height: 500px; background: rgba(59,130,246,0.08); top: -150px; right: -150px; }
-        .bg-blob-2 { width: 400px; height: 400px; background: rgba(34,197,94,0.05); bottom: -100px; left: -100px; }
-        .wrapper { position: relative; z-index: 1; max-width: 820px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+        .bg-blob-1 { width: 600px; height: 600px; background: rgba(59,130,246,0.07); top: -200px; right: -200px; }
+        .bg-blob-2 { width: 400px; height: 400px; background: rgba(239,68,68,0.05); bottom: -100px; left: -100px; }
+        .wrapper { position: relative; z-index: 1; max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
 
         /* HEADER */
         .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border); }
         .logo { display: flex; align-items: center; gap: 0.75rem; }
-        .logo-icon { width: 42px; height: 42px; border-radius: 12px; background: linear-gradient(135deg, var(--blue), var(--blue-dark)); display: flex; align-items: center; justify-content: center; font-size: 1.1rem; box-shadow: 0 0 20px var(--blue-glow); }
+        .logo-icon { width: 42px; height: 42px; border-radius: 12px; background: linear-gradient(135deg, #ef4444, #b91c1c); display: flex; align-items: center; justify-content: center; font-size: 1.1rem; box-shadow: 0 0 20px rgba(239,68,68,0.4); }
         .logo-text { font-size: 1.3rem; font-weight: 900; color: #fff; }
         .logo-sub { font-size: 0.72rem; color: var(--muted); }
-        .header-left { display: flex; align-items: center; gap: 0.75rem; }
-        .user-email { font-size: 0.78rem; color: var(--muted); padding: 0.4rem 0.8rem; background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 8px; }
+        .admin-badge { font-size: 0.72rem; background: rgba(239,68,68,0.12); color: #fca5a5; padding: 0.3rem 0.8rem; border-radius: 20px; border: 1px solid rgba(239,68,68,0.3); font-weight: 700; }
         .btn-logout { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 1.1rem; border-radius: 10px; border: 1px solid rgba(239,68,68,0.3); color: #fca5a5; background: rgba(239,68,68,0.08); font-family: 'Cairo', sans-serif; font-size: 0.82rem; font-weight: 600; cursor: pointer; text-decoration: none; transition: all 0.2s; }
-        .btn-logout:hover { background: rgba(239,68,68,0.18); border-color: rgba(239,68,68,0.5); color: #fff; }
-
-        /* CARD */
-        .card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 2rem; margin-bottom: 1.5rem; position: relative; overflow: hidden; animation: fadeUp 0.5s ease both; }
-        .card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(59,130,246,0.4), transparent); }
-        @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
-
-        /* BOT HEADER */
-        .bot-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; }
-        .bot-name { display: flex; align-items: center; gap: 0.6rem; font-size: 1rem; font-weight: 800; color: #fff; }
-        .bot-number { font-size: 0.7rem; background: rgba(59,130,246,0.15); color: var(--blue); padding: 0.2rem 0.6rem; border-radius: 20px; border: 1px solid rgba(59,130,246,0.3); }
-        .btn-delete-bot { display: flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0.9rem; border-radius: 8px; border: 1px solid rgba(239,68,68,0.3); color: #fca5a5; background: rgba(239,68,68,0.07); font-family: 'Cairo', sans-serif; font-size: 0.78rem; font-weight: 600; cursor: pointer; transition: all 0.2s; }
-        .btn-delete-bot:hover { background: rgba(239,68,68,0.18); }
+        .btn-logout:hover { background: rgba(239,68,68,0.18); color: #fff; }
 
         /* STATS */
-        .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; margin-bottom: 1.25rem; }
-        .stat-card { background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 12px; padding: 1rem; text-align: center; }
-        .stat-num { font-size: 1.5rem; font-weight: 900; color: #fff; display: block; }
-        .stat-label { font-size: 0.68rem; color: var(--muted); margin-top: 0.15rem; }
-        .stat-icon { font-size: 1rem; margin-bottom: 0.3rem; }
+        .top-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 2rem; }
+        .top-stat { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 1.25rem; text-align: center; animation: fadeUp 0.5s ease both; }
+        .top-stat:nth-child(2) { animation-delay: 0.1s; }
+        .top-stat:nth-child(3) { animation-delay: 0.2s; }
+        .top-stat-num { font-size: 2rem; font-weight: 900; color: #fff; }
+        .top-stat-label { font-size: 0.72rem; color: var(--muted); margin-top: 0.2rem; }
 
-        /* STATUS */
-        .status-bar { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.25rem; padding: 0.65rem 1rem; border-radius: 10px; }
-        .status-bar.connected { background: rgba(34,197,94,0.07); border: 1px solid rgba(34,197,94,0.2); }
-        .status-bar.disconnected { background: rgba(239,68,68,0.07); border: 1px solid rgba(239,68,68,0.2); }
-        .pulse-dot { width: 9px; height: 9px; border-radius: 50%; }
-        .pulse-dot.on { background: var(--green); animation: pulse 2s infinite; }
-        .pulse-dot.off { background: var(--red); }
-        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(34,197,94,0.5); } 70% { box-shadow: 0 0 0 7px rgba(34,197,94,0); } 100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); } }
-        .status-text.on { font-size: 0.85rem; font-weight: 700; color: #86efac; }
-        .status-text.off { font-size: 0.85rem; font-weight: 700; color: #fca5a5; }
+        /* CARD */
+        .card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 2rem; animation: fadeUp 0.5s ease both; }
+        .card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(59,130,246,0.4), transparent); }
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .card-title { font-size: 0.95rem; font-weight: 800; color: #fff; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem; }
 
-        /* QR */
-        .qr-wrap { text-align: center; padding: 1rem 0; }
-        .qr-title { font-size: 1rem; font-weight: 700; color: #fff; margin-bottom: 0.3rem; }
-        .qr-sub { font-size: 0.78rem; color: var(--muted); margin-bottom: 1.25rem; }
-        .qr-frame { display: inline-block; padding: 12px; background: #fff; border-radius: 16px; box-shadow: 0 0 40px var(--blue-glow); }
-        .qr-frame img { width: 200px; display: block; border-radius: 6px; }
-        .qr-hint { margin-top: 1rem; font-size: 0.76rem; color: var(--muted); display: flex; align-items: center; justify-content: center; gap: 0.4rem; }
-        .refresh-bar { margin-top: 1rem; height: 3px; background: rgba(255,255,255,0.05); border-radius: 99px; overflow: hidden; }
-        .refresh-bar-inner { height: 100%; width: 100%; background: linear-gradient(90deg, var(--blue), #60a5fa); transform-origin: right; animation: shrink 30s linear forwards; }
-        @keyframes shrink { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+        /* TABLE */
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: separate; border-spacing: 0 0.5rem; }
+        thead th { font-size: 0.72rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; padding: 0.5rem 1rem; text-align: right; }
+        tbody tr { background: rgba(255,255,255,0.02); transition: background 0.2s; }
+        tbody tr:hover { background: rgba(59,130,246,0.07); }
+        tbody td { padding: 1rem; font-size: 0.85rem; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+        tbody td:first-child { border-right: 1px solid var(--border); border-radius: 12px 0 0 12px; }
+        tbody td:last-child { border-left: 1px solid var(--border); border-radius: 0 12px 12px 0; }
 
-        /* FORM */
-        .divider { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.25rem; color: var(--muted); font-size: 0.75rem; }
-        .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
-        .field { margin-bottom: 1.2rem; }
-        .field label { display: block; font-size: 0.85rem; font-weight: 600; color: #94a3b8; margin-bottom: 0.45rem; }
-        textarea, input[type="url"], input[type="text"] { width: 100%; background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 12px; color: var(--text); font-family: 'Cairo', sans-serif; font-size: 0.88rem; padding: 0.8rem 1rem; transition: border-color 0.2s, box-shadow 0.2s; resize: vertical; }
-        textarea:focus, input:focus { outline: none; border-color: rgba(59,130,246,0.5); box-shadow: 0 0 0 3px rgba(59,130,246,0.1); }
-        textarea::placeholder, input::placeholder { color: #334155; }
-        .input-icon-wrap { position: relative; }
-        .input-icon-wrap i { position: absolute; top: 50%; transform: translateY(-50%); right: 1rem; color: var(--muted); font-size: 0.82rem; }
-        .input-icon-wrap input { padding-right: 2.5rem; }
-        .btn-save { width: 100%; padding: 0.85rem; background: linear-gradient(135deg, var(--blue), var(--blue-dark)); border: none; border-radius: 12px; color: #fff; font-family: 'Cairo', sans-serif; font-size: 0.92rem; font-weight: 700; cursor: pointer; position: relative; overflow: hidden; transition: transform 0.2s, box-shadow 0.2s; box-shadow: 0 4px 20px var(--blue-glow); }
-        .btn-save:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(59,130,246,0.5); }
-        .btn-shine { position: absolute; top: 0; left: -100%; width: 60%; height: 100%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent); transition: left 0.5s; }
-        .btn-save:hover .btn-shine { left: 150%; }
+        .user-email { font-weight: 700; color: #fff; }
+        .user-id { font-size: 0.7rem; color: var(--muted); margin-top: 0.2rem; }
+        .bots-count { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.8rem; color: var(--blue); background: rgba(59,130,246,0.1); padding: 0.25rem 0.65rem; border-radius: 20px; border: 1px solid rgba(59,130,246,0.2); }
 
-        /* MESSAGES */
-        .card-title { font-size: 0.92rem; font-weight: 800; color: #fff; margin-bottom: 1.1rem; display: flex; align-items: center; gap: 0.5rem; }
-        .msg-list { display: flex; flex-direction: column; gap: 0.65rem; max-height: 360px; overflow-y: auto; }
-        .msg-list::-webkit-scrollbar { width: 4px; }
-        .msg-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
-        .msg-item { background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 12px; padding: 0.9rem; }
-        .msg-item:hover { border-color: rgba(59,130,246,0.3); }
-        .msg-sender { font-size: 0.7rem; color: var(--blue); font-weight: 700; margin-bottom: 0.3rem; display: flex; justify-content: space-between; }
-        .msg-time { font-size: 0.63rem; color: var(--muted); font-weight: 400; }
-        .msg-q { font-size: 0.8rem; color: var(--text); margin-bottom: 0.35rem; }
-        .msg-q span { color: var(--muted); font-size: 0.72rem; }
-        .msg-a { font-size: 0.78rem; color: #86efac; background: rgba(34,197,94,0.05); border-radius: 8px; padding: 0.45rem 0.7rem; border-right: 2px solid var(--green); }
-        .empty-state { text-align: center; padding: 2rem; color: var(--muted); font-size: 0.82rem; }
-        .empty-state i { font-size: 1.8rem; margin-bottom: 0.5rem; display: block; opacity: 0.3; }
+        .badge-active { display: inline-block; padding: 0.3rem 0.75rem; border-radius: 20px; font-size: 0.72rem; font-weight: 700; background: rgba(34,197,94,0.12); color: #86efac; border: 1px solid rgba(34,197,94,0.25); }
+        .badge-pending { display: inline-block; padding: 0.3rem 0.75rem; border-radius: 20px; font-size: 0.72rem; font-weight: 700; background: rgba(251,191,36,0.1); color: #fde68a; border: 1px solid rgba(251,191,36,0.25); }
 
-        /* ADD BOT */
-        .add-bot-card { border: 2px dashed rgba(59,130,246,0.25); background: rgba(59,130,246,0.03); border-radius: 20px; padding: 2rem; text-align: center; margin-bottom: 1.5rem; animation: fadeUp 0.5s ease both; transition: border-color 0.2s; }
-        .add-bot-card:hover { border-color: rgba(59,130,246,0.5); }
-        .add-bot-title { font-size: 0.95rem; font-weight: 700; color: #fff; margin-bottom: 0.4rem; }
-        .add-bot-sub { font-size: 0.78rem; color: var(--muted); margin-bottom: 1.25rem; }
-        .add-bot-form { display: flex; gap: 0.75rem; max-width: 400px; margin: 0 auto; }
-        .add-bot-form input { flex: 1; }
-        .btn-add { padding: 0.8rem 1.25rem; background: linear-gradient(135deg, var(--blue), var(--blue-dark)); border: none; border-radius: 12px; color: #fff; font-family: 'Cairo', sans-serif; font-size: 0.85rem; font-weight: 700; cursor: pointer; white-space: nowrap; transition: transform 0.2s; }
-        .btn-add:hover { transform: translateY(-2px); }
-        .limit-note { font-size: 0.72rem; color: var(--muted); margin-top: 0.75rem; }
+        .actions { display: flex; gap: 0.5rem; }
+        .btn-activate { display: flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0.9rem; border-radius: 8px; border: none; background: rgba(34,197,94,0.15); color: #86efac; font-family: 'Cairo', sans-serif; font-size: 0.78rem; font-weight: 700; cursor: pointer; border: 1px solid rgba(34,197,94,0.25); transition: all 0.2s; }
+        .btn-activate:hover { background: rgba(34,197,94,0.3); }
+        .btn-del { display: flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0.9rem; border-radius: 8px; border: none; background: rgba(239,68,68,0.1); color: #fca5a5; font-family: 'Cairo', sans-serif; font-size: 0.78rem; font-weight: 700; cursor: pointer; border: 1px solid rgba(239,68,68,0.2); transition: all 0.2s; }
+        .btn-del:hover { background: rgba(239,68,68,0.25); }
 
-        @media(max-width: 540px) {
-            .stats-grid { gap: 0.5rem; }
-            .stat-num { font-size: 1.2rem; }
+        .empty-state { text-align: center; padding: 3rem; color: var(--muted); }
+        .empty-state i { font-size: 2.5rem; opacity: 0.2; margin-bottom: 0.75rem; display: block; }
+
+        .btn-bots { display: flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0.9rem; border-radius: 8px; border: 1px solid rgba(59,130,246,0.3); background: rgba(59,130,246,0.1); color: #93c5fd; font-family: "Cairo", sans-serif; font-size: 0.78rem; font-weight: 700; cursor: pointer; transition: all 0.2s; }
+        .btn-bots:hover { background: rgba(59,130,246,0.25); }
+        .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 100; align-items: center; justify-content: center; }
+        .modal-overlay.open { display: flex; }
+        .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 1.75rem; width: 90%; max-width: 500px; position: relative; animation: fadeUp 0.3s ease; }
+        .modal-title { font-size: 1rem; font-weight: 800; color: #fff; margin-bottom: 1.25rem; }
+        .modal-close { position: absolute; top: 1rem; left: 1rem; background: none; border: none; color: var(--muted); font-size: 1.2rem; cursor: pointer; }
+        .bot-row { display: flex; align-items: center; justify-content: space-between; padding: 0.75rem; border-radius: 10px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); margin-bottom: 0.5rem; }
+        .bot-info .bot-name { color: #fff; font-weight: 700; font-size: 0.85rem; }
+        .bot-info .bot-meta { color: var(--muted); font-size: 0.72rem; margin-top: 0.1rem; }
+        .has-session { font-size: 0.68rem; padding: 0.2rem 0.5rem; border-radius: 10px; background: rgba(34,197,94,0.12); color: #86efac; border: 1px solid rgba(34,197,94,0.25); }
+        .no-session { font-size: 0.68rem; padding: 0.2rem 0.5rem; border-radius: 10px; background: rgba(239,68,68,0.1); color: #fca5a5; border: 1px solid rgba(239,68,68,0.2); }
+        .btn-del-bot { padding: 0.35rem 0.75rem; border-radius: 8px; border: 1px solid rgba(239,68,68,0.2); background: rgba(239,68,68,0.1); color: #fca5a5; font-family: "Cairo", sans-serif; font-size: 0.75rem; font-weight: 700; cursor: pointer; transition: all 0.2s; }
+        .btn-del-bot:hover { background: rgba(239,68,68,0.3); }
+
+        @media(max-width: 600px) {
+            .top-stats { grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
             .wrapper { padding: 1.25rem 1rem 3rem; }
-            .card { padding: 1.25rem; }
-            .add-bot-form { flex-direction: column; }
         }
     </style>
 </head>
@@ -132,158 +100,182 @@
         <!-- Header -->
         <div class="header">
             <div class="logo">
-                <div class="logo-icon"><i class="fas fa-robot" style="color:#fff;"></i></div>
+                <div class="logo-icon"><i class="fas fa-shield-alt" style="color:#fff;"></i></div>
                 <div>
-                    <div class="logo-text">NexaBot</div>
-                    <div class="logo-sub">لوحة التحكم</div>
+                    <div class="logo-text">NexaBot <span style="color:#ef4444;">Admin</span></div>
+                    <div class="logo-sub">لوحة إدارة المستخدمين</div>
                 </div>
             </div>
-            <div class="header-left">
-                <span class="user-email"><i class="fas fa-user" style="margin-left:0.4rem;opacity:0.5;"></i><%= userEmail %></span>
-                <a href="/logout" class="btn-logout">
-                    <i class="fas fa-sign-out-alt"></i> خروج
-                </a>
+            <div style="display:flex;align-items:center;gap:0.75rem;">
+                <span class="admin-badge"><i class="fas fa-crown" style="margin-left:0.3rem;"></i>أدمن</span>
+                <a href="/logout" class="btn-logout"><i class="fas fa-sign-out-alt"></i> خروج</a>
             </div>
         </div>
 
-        <!-- ✅ كل بوت في كارد لوحده -->
-        <% bots.forEach((bot, index) => { %>
+        <!-- Top Stats -->
+        <div class="top-stats">
+            <div class="top-stat">
+                <div style="font-size:1.5rem;margin-bottom:0.3rem;">👥</div>
+                <div class="top-stat-num"><%= users.length %></div>
+                <div class="top-stat-label">إجمالي المستخدمين</div>
+            </div>
+            <div class="top-stat">
+                <div style="font-size:1.5rem;margin-bottom:0.3rem;">✅</div>
+                <div class="top-stat-num"><%= users.filter(u => u.is_active).length %></div>
+                <div class="top-stat-label">مفعّلون</div>
+            </div>
+            <div class="top-stat">
+                <div style="font-size:1.5rem;margin-bottom:0.3rem;">⏳</div>
+                <div class="top-stat-num"><%= users.filter(u => !u.is_active).length %></div>
+                <div class="top-stat-label">بانتظار التفعيل</div>
+            </div>
+        </div>
 
-        <div class="card">
-            <!-- Bot Header -->
-            <div class="bot-header">
-                <div class="bot-name">
-                    <i class="fas fa-robot" style="color:var(--blue);"></i>
-                    <%= bot.client_name %>
-                    <span class="bot-number">بوت <%= index + 1 %></span>
-                </div>
-                <form action="/delete-bot" method="POST" onsubmit="return confirm('حذف البوت نهائياً مع كل محادثاته؟')">
-                    <input type="hidden" name="bot_id" value="<%= bot.id %>">
-                    <button class="btn-delete-bot"><i class="fas fa-trash-alt"></i> حذف</button>
-                </form>
+        <!-- Users Table -->
+        <div class="card" style="position:relative;">
+            <div class="card-title">
+                <i class="fas fa-users" style="color:var(--blue);"></i>
+                المستخدمون
             </div>
 
-            <!-- Stats -->
-            <div class="stats-grid">
-                <div class="stat-card">
-                    <div class="stat-icon">💬</div>
-                    <span class="stat-num"><%= bot.stats.total %></span>
-                    <div class="stat-label">إجمالي الرسائل</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-icon">📅</div>
-                    <span class="stat-num"><%= bot.stats.today %></span>
-                    <div class="stat-label">رسائل اليوم</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-icon">👥</div>
-                    <span class="stat-num"><%= bot.stats.contacts %></span>
-                    <div class="stat-label">عملاء فريدين</div>
-                </div>
+            <% if (users.length === 0) { %>
+            <div class="empty-state">
+                <i class="fas fa-users-slash"></i>
+                لا يوجد مستخدمون بعد
             </div>
-
-            <% if (bot.qr) { %>
-            <!-- QR Mode -->
-            <div class="qr-wrap">
-                <div class="qr-title"><i class="fas fa-qrcode" style="color:var(--blue);margin-left:0.4rem;"></i>ربط واتساب</div>
-                <div class="qr-sub">امسح الكود من واتساب ← الأجهزة المرتبطة ← ربط جهاز</div>
-                <div class="qr-frame">
-                    <img src="<%= bot.qr %>" alt="QR Code">
-                </div>
-                <div class="qr-hint">
-                    <i class="fas fa-sync-alt fa-spin" style="color:var(--blue);"></i>
-                    يتجدد الكود تلقائياً كل 30 ثانية
-                </div>
-                <div class="refresh-bar"><div class="refresh-bar-inner"></div></div>
-            </div>
-
             <% } else { %>
-            <!-- Connection Status -->
-            <div class="status-bar <%= bot.connected ? 'connected' : 'disconnected' %>">
-                <div class="pulse-dot <%= bot.connected ? 'on' : 'off' %>"></div>
-                <div class="status-text <%= bot.connected ? 'on' : 'off' %>">
-                    <%= bot.connected ? 'البوت متصل ويعمل بنجاح' : 'البوت غير متصل — سجّل خروجاً من واتساب' %>
-                </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>البريد الإلكتروني</th>
+                            <th>البوتات</th>
+                            <th>تاريخ التسجيل</th>
+                            <th>الحالة</th>
+                            <th>الإجراءات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% users.forEach((user, i) => { %>
+                        <tr>
+                            <td style="color:var(--muted);font-size:0.8rem;"><%= i + 1 %></td>
+                            <td>
+                                <div class="user-email"><%= user.email %></div>
+                                <div class="user-id">ID: <%= user.id %></div>
+                            </td>
+                            <td>
+                                <span class="bots-count">
+                                    <i class="fas fa-robot" style="font-size:0.7rem;"></i>
+                                    <%= user.bots_count || 0 %> بوت
+                                </span>
+                            </td>
+                            <td style="color:var(--muted);font-size:0.78rem;">
+                                <%= new Date(user.created_at).toLocaleDateString('ar-EG') %>
+                            </td>
+                            <td>
+                                <% if (user.is_active) { %>
+                                    <span class="badge-active"><i class="fas fa-check-circle" style="margin-left:0.3rem;"></i>مفعّل</span>
+                                <% } else { %>
+                                    <span class="badge-pending"><i class="fas fa-clock" style="margin-left:0.3rem;"></i>بانتظار التفعيل</span>
+                                <% } %>
+                            </td>
+                            <td>
+                                <div class="actions">
+                                    <% if (!user.is_active) { %>
+                                    <form action="/activate-client" method="POST">
+                                        <input type="hidden" name="id" value="<%= user.id %>">
+                                        <button class="btn-activate"><i class="fas fa-check"></i> تفعيل</button>
+                                    </form>
+                                    <% } %>
+                                    <button class="btn-bots" onclick="showUserBots(<%= user.id %>, '<%= user.email %>')">
+                                        <i class="fas fa-robot"></i> بوتات
+                                    </button>
+                                    <form action="/delete-client" method="POST" onsubmit="return confirm('حذف المستخدم وكل بوتاته نهائياً؟')">
+                                        <input type="hidden" name="id" value="<%= user.id %>">
+                                        <button class="btn-del"><i class="fas fa-trash"></i> حذف</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        <% }) %>
+                    </tbody>
+                </table>
             </div>
             <% } %>
-
-            <!-- Settings Form -->
-            <div class="divider">إعدادات البوت</div>
-            <form action="/update-bot-settings" method="POST">
-                <input type="hidden" name="bot_id" value="<%= bot.id %>">
-                <div class="field">
-                    <label><i class="fas fa-brain" style="color:var(--blue);margin-left:0.4rem;"></i>شخصية البوت</label>
-                    <textarea name="prompt" rows="4" placeholder="مثال: أنت مساعد ذكي لشركة..."><%= bot.prompt %></textarea>
-                </div>
-                <div class="field">
-                    <label><i class="fas fa-table" style="color:var(--blue);margin-left:0.4rem;"></i>رابط قاعدة المعرفة (Google Sheet)</label>
-                    <div class="input-icon-wrap">
-                        <i class="fas fa-link"></i>
-                        <input type="url" name="sheet_url" value="<%= bot.sheet_url || '' %>" placeholder="https://docs.google.com/spreadsheets/...">
-                    </div>
-                </div>
-                <button type="submit" class="btn-save">
-                    <span class="btn-shine"></span>
-                    <i class="fas fa-save" style="margin-left:0.5rem;"></i>
-                    حفظ الإعدادات
-                </button>
-            </form>
-
-            <!-- Messages -->
-            <div style="margin-top:1.5rem;">
-                <div class="card-title">
-                    <i class="fas fa-comments" style="color:var(--blue);"></i>
-                    آخر المحادثات
-                </div>
-                <div class="msg-list">
-                    <% if (bot.messages && bot.messages.length > 0) { %>
-                        <% bot.messages.forEach(m => { %>
-                        <div class="msg-item">
-                            <div class="msg-sender">
-                                <span>📱 <%= m.sender.replace('@s.whatsapp.net','') %></span>
-                                <span class="msg-time"><%= new Date(m.created_at).toLocaleString('ar-EG') %></span>
-                            </div>
-                            <div class="msg-q"><span>السؤال: </span><%= m.message %></div>
-                            <div class="msg-a"><%= m.reply %></div>
-                        </div>
-                        <% }) %>
-                    <% } else { %>
-                        <div class="empty-state">
-                            <i class="fas fa-comment-slash"></i>
-                            لا توجد محادثات بعد
-                        </div>
-                    <% } %>
-                </div>
-            </div>
         </div>
-
-        <% }) %>
-
-        <!-- ✅ إضافة بوت جديد -->
-        <% if (canAddBot) { %>
-        <div class="add-bot-card">
-            <div class="add-bot-title"><i class="fas fa-plus-circle" style="color:var(--blue);margin-left:0.5rem;"></i>إضافة بوت جديد</div>
-            <div class="add-bot-sub">يمكنك إضافة بوت واتساب إضافي لنفس حسابك</div>
-            <form action="/add-bot" method="POST" class="add-bot-form">
-                <input type="text" name="bot_name" placeholder="اسم البوت الجديد" required>
-                <button type="submit" class="btn-add">
-                    <i class="fas fa-plus"></i> إضافة
-                </button>
-            </form>
-            <div class="limit-note">الحد الأقصى: بوتان لكل حساب</div>
-        </div>
-        <% } else { %>
-        <div class="add-bot-card" style="opacity:0.5;pointer-events:none;">
-            <div class="add-bot-title">✅ وصلت للحد الأقصى (بوتان)</div>
-            <div class="add-bot-sub">لإضافة بوت جديد احذف أحد البوتات الحالية</div>
-        </div>
-        <% } %>
-
     </div>
-
-    <% if (bots.some(b => b.qr)) { %>
-    <script>setTimeout(() => location.reload(), 30000);</script>
-    <% } %>
 </body>
 </html>
+
+<!-- Modal بوتات المستخدم -->
+<div class="modal-overlay" id="botsModal">
+    <div class="modal">
+        <button class="modal-close" onclick="closeModal()"><i class="fas fa-times"></i></button>
+        <div class="modal-title" id="modal-title">بوتات المستخدم</div>
+        <div id="modal-body"><div id="modal-loading"><i class="fas fa-spinner fa-spin"></i> جاري التحميل...</div></div>
+    </div>
+</div>
+
+<script>
+async function showUserBots(userId, email) {
+    document.getElementById('modal-title').textContent = 'بوتات: ' + email;
+    document.getElementById('modal-body').innerHTML = '<div id="modal-loading"><i class="fas fa-spinner fa-spin"></i> جاري التحميل...</div>';
+    document.getElementById('botsModal').classList.add('open');
+
+    try {
+        const res = await fetch('/admin/user-bots/' + userId);
+        const bots = await res.json();
+        let html = '';
+        if (!bots.length) {
+            html = '<p style="color:var(--muted);text-align:center;padding:1rem;">لا يوجد بوتات لهذا المستخدم</p>';
+        } else {
+            bots.forEach(bot => {
+                const sessionBadge = bot.has_session
+                    ? '<span class="has-session">✅ متصل</span>'
+                    : '<span class="no-session">❌ بدون session</span>';
+                html += `<div class="bot-row">
+                    <div class="bot-info">
+                        <div class="bot-name">🤖 ${bot.client_name || 'بوت'} <small style="color:var(--muted)">#${bot.id}</small></div>
+                        <div class="bot-meta">${bot.client_id} &nbsp; ${sessionBadge}</div>
+                    </div>
+                    <button class="btn-del-bot" onclick="deleteBot(${bot.id}, this)"><i class="fas fa-trash"></i> حذف</button>
+                </div>`;
+            });
+        }
+        document.getElementById('modal-body').innerHTML = html;
+    } catch(e) {
+        document.getElementById('modal-body').innerHTML = '<p style="color:#fca5a5;text-align:center;">خطأ في جلب البيانات</p>';
+    }
+}
+
+async function deleteBot(botId, btn) {
+    if (!confirm('حذف هذا البوت نهائياً مع كل بياناته؟')) return;
+    btn.disabled = true;
+    btn.textContent = '...';
+
+    // ✅ بعت JSON بدل FormData عشان السيرفر يقرأها صح
+    const res = await fetch('/admin/delete-bot', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ bot_id: botId })
+    });
+
+    const data = await res.json();
+    if (data.success) {
+        btn.closest('.bot-row').remove();
+    } else {
+        alert('خطأ: ' + data.error);
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-trash"></i> حذف';
+    }
+}
+
+function closeModal() {
+    document.getElementById('botsModal').classList.remove('open');
+}
+document.getElementById('botsModal').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+});
+</script>
 
