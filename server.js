@@ -16,14 +16,12 @@ if (!process.env.SESSION_SECRET) {
     process.exit(1);
 }
 
-// ✅ rate limit للـ login
 const loginLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 10,
     message: "❌ محاولات كثيرة، حاول بعد 15 دقيقة."
 });
 
-// ✅ rate limit للـ register — جديد
 const registerLimiter = rateLimit({
     windowMs: 60 * 60 * 1000,
     max: 5,
@@ -32,7 +30,7 @@ const registerLimiter = rateLimit({
 
 app.set('view engine', 'ejs');
 app.use(express.urlencoded({ extended: true }));
-app.use(express.json()); // ✅ دعم JSON requests
+app.use(express.json());
 app.use(express.static('public'));
 
 app.use(session({
@@ -77,7 +75,7 @@ app.get('/login', (req, res) => res.render('login'));
 app.get('/register', (req, res) => res.render('register'));
 
 // ─────────────────────────────────────────────
-// تسجيل مستخدم جديد — ✅ محمي بـ rateLimit
+// تسجيل مستخدم جديد
 // ─────────────────────────────────────────────
 app.post('/register', registerLimiter, async (req, res) => {
     const { email, password } = req.body;
@@ -153,7 +151,7 @@ app.get('/logout', async (req, res) => {
 });
 
 // ─────────────────────────────────────────────
-// Dashboard — ✅ query واحد بدل 4 queries لكل بوت
+// Dashboard
 // ─────────────────────────────────────────────
 app.get('/dashboard', isAuthenticated, async (req, res) => {
     const userId = req.session.user.id;
@@ -165,7 +163,6 @@ app.get('/dashboard', isAuthenticated, async (req, res) => {
         );
         const bots = botsRes.rows;
 
-        // ✅ جلب كل الإحصائيات في query واحد بدل 4 × عدد البوتات
         const botIds = bots.map(b => String(b.id));
 
         let statsMap = {};
@@ -175,9 +172,9 @@ app.get('/dashboard', isAuthenticated, async (req, res) => {
             const statsRes = await db.query(`
                 SELECT
                     client_id,
-                    COUNT(*)::int                                                        AS total,
-                    COUNT(*) FILTER (WHERE created_at::date = CURRENT_DATE)::int        AS today,
-                    COUNT(DISTINCT sender)::int                                          AS contacts
+                    COUNT(*)::int AS total,
+                    COUNT(*) FILTER (WHERE created_at::date = CURRENT_DATE)::int AS today,
+                    COUNT(DISTINCT sender)::int AS contacts
                 FROM messages
                 WHERE client_id = ANY($1)
                 GROUP BY client_id
@@ -303,15 +300,10 @@ app.get('/admin-panel', isAdmin, async (req, res) => {
     }
 });
 
-
-// ─────────────────────────────────────────────
-// Admin: جلب بوتات يوزر معين (JSON)
-// ─────────────────────────────────────────────
 app.get("/admin/user-bots/:userId", isAdmin, async (req, res) => {
     try {
         const result = await db.query(
-            `SELECT b.id, b.client_name, b.client_id, b.is_active,
-                    (SELECT COUNT(*) FROM auth_sessions WHERE bot_id = b.id) > 0 AS has_session
+            `SELECT b.id, b.client_name, b.client_id, b.is_active
              FROM bots b WHERE b.user_id = $1 ORDER BY b.id ASC`,
             [req.params.userId]
         );
@@ -321,12 +313,10 @@ app.get("/admin/user-bots/:userId", isAdmin, async (req, res) => {
     }
 });
 
-// Admin: حذف بوت معين
 app.post("/admin/delete-bot", isAdmin, async (req, res) => {
     const botId = parseInt(req.body.bot_id);
     try {
         stopEngine(botId);
-        await db.query("DELETE FROM auth_sessions WHERE bot_id = $1", [botId]);
         await db.query("DELETE FROM messages WHERE client_id = $1", [String(botId)]);
         await db.query("DELETE FROM conversations WHERE bot_id = $1", [botId]);
         await db.query("DELETE FROM bots WHERE id = $1", [botId]);
@@ -358,7 +348,7 @@ app.post('/delete-client', isAdmin, async (req, res) => {
 });
 
 // ─────────────────────────────────────────────
-// API: حالة البوتات (للـ dashboard polling)
+// API: حالة البوتات
 // ─────────────────────────────────────────────
 app.get('/api/bots-status', isAuthenticated, async (req, res) => {
     const userId = req.session.user.id;
@@ -379,19 +369,17 @@ app.get('/api/bots-status', isAuthenticated, async (req, res) => {
 });
 
 // ─────────────────────────────────────────────
-// تشغيل كل البوتات عند بدء السيرفر
+// تشغيل السيرفر — بدون auth_sessions
 // ─────────────────────────────────────────────
 app.listen(PORT, '0.0.0.0', async () => {
     console.log(`🚀 النظام يعمل على المنفذ ${PORT}`);
     try {
-        // ✅ شغّل فقط البوتات اللي عندها session محفوظة في الداتابيز
-        const botsRes = await db.query(`
-            SELECT b.* FROM bots b
-            INNER JOIN auth_sessions a ON a.bot_id = b.id
-            WHERE b.is_active = true
-        `);
+        // شغّل كل البوتات النشطة — QR هيظهر تلقائي للمستخدمين
+        const botsRes = await db.query(
+            "SELECT * FROM bots WHERE is_active = true"
+        );
         if (botsRes.rows.length === 0) {
-            console.log("ℹ️ لا يوجد بوتات جاهزة للتشغيل (لا session محفوظة).");
+            console.log("ℹ️ لا يوجد بوتات نشطة.");
         }
         for (const bot of botsRes.rows) {
             console.log(`🔄 تشغيل البوت ${bot.id}...`);
