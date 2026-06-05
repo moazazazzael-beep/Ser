@@ -17,6 +17,7 @@ async function deleteUser(userId) {
     // احذف الرسائل أولاً
     const bots = await db.query("SELECT id FROM bots WHERE user_id = $1", [userId]);
     for (const bot of bots.rows) {
+        await db.query("DELETE FROM auth_sessions WHERE bot_id = $1", [bot.id]);
         await db.query("DELETE FROM messages WHERE client_id = $1", [String(bot.id)]);
         await db.query("DELETE FROM conversations WHERE bot_id = $1", [bot.id]);
     }
