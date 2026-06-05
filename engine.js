@@ -18,7 +18,7 @@ async function loadSessionFromDB(botId) {
         if (!res.rows[0]) return null;
         return {
             creds: JSON.parse(res.rows[0].creds),
-            keys:  JSON.parse(res.rows[0].keys)
+            keys: JSON.parse(res.rows[0].keys)
         };
     } catch (e) {
         console.error("خطأ في جلب الجلسة:", e.message);
@@ -48,33 +48,44 @@ async function deleteSessionFromDB(botId) {
     }
 }
 
+// 1) استبدال useDBAuthState بالكامل
 async function useDBAuthState(botId) {
     const session = await loadSessionFromDB(botId);
 
     let creds = session?.creds || null;
-    let keys  = session?.keys  || {};
+    let keys = session?.keys || {};
 
     if (!creds) {
         const { state } = await useMultiFileAuthState(`/tmp/auth_init_${botId}`);
         creds = state.creds;
-        keys  = {};
-        try { fs.rmSync(`/tmp/auth_init_${botId}`, { recursive: true, force: true }); } catch (e) {}
+        keys = {};
+
+        try {
+            fs.rmSync(`/tmp/auth_init_${botId}`, {
+                recursive: true,
+                force: true
+            });
+        } catch (e) {}
     }
 
     const state = {
         creds,
         keys: {
-            get: (type, ids) => {
+            get: async (type, ids) => {
                 const data = {};
+
                 for (const id of ids) {
                     const val = keys[`${type}-${id}`];
                     if (val) data[id] = val;
                 }
+
                 return data;
             },
+
             set: async (data) => {
                 for (const [category, categoryData] of Object.entries(data)) {
                     for (const [id, value] of Object.entries(categoryData || {})) {
+
                         if (value) {
                             keys[`${category}-${id}`] = value;
                         } else {
@@ -82,13 +93,22 @@ async function useDBAuthState(botId) {
                         }
                     }
                 }
-                await saveSessionToDB(botId, creds, keys);
+
+                await saveSessionToDB(
+                    botId,
+                    state.creds,
+                    keys
+                );
             }
         }
     };
 
     const saveCreds = async () => {
-        await saveSessionToDB(botId, creds, keys);
+        await saveSessionToDB(
+            botId,
+            state.creds,
+            keys
+        );
     };
 
     return { state, saveCreds };
@@ -114,7 +134,7 @@ async function getSheetData(sheetUrl, botId) {
 
         if (rows.length < 2) return null;
 
-        const headers  = rows[0];
+        const headers = rows[0];
         const products = rows.slice(1).map(row => {
             const obj = {};
             headers.forEach((h, i) => { obj[h] = row[i] || ''; });
@@ -135,10 +155,10 @@ function formatSheetForAI(sheetData) {
     if (!sheetData?.products?.length) return null;
     return sheetData.products.map((p, i) => {
         const lines = [`📦 منتج ${i + 1}: ${p['اسم المنتج']}`];
-        if (p['السعر'])         lines.push(`💰 السعر: ${p['السعر']}`);
-        if (p['الوصف'])         lines.push(`📝 الوصف: ${p['الوصف']}`);
-        if (p['رابط الموقع'])   lines.push(`🌐 رابط الموقع: ${p['رابط الموقع']}`);
-        if (p['رابط الفيديو'])  lines.push(`🎥 رابط الفيديو: ${p['رابط الفيديو']}`);
+        if (p['السعر']) lines.push(`💰 السعر: ${p['السعر']}`);
+        if (p['الوصف']) lines.push(`📝 الوصف: ${p['الوصف']}`);
+        if (p['رابط الموقع']) lines.push(`🌐 رابط الموقع: ${p['رابط الموقع']}`);
+        if (p['رابط الفيديو']) lines.push(`🎥 رابط الفيديو: ${p['رابط الفيديو']}`);
         return lines.join('\n');
     }).join('\n\n');
 }
@@ -150,7 +170,7 @@ function extractProductInfo(sheetData, aiReply) {
         const name = product['اسم المنتج']?.toLowerCase();
         if (name && replyLower.includes(name)) {
             return {
-                siteUrl:  product['رابط الموقع']  || null,
+                siteUrl: product['رابط الموقع'] || null,
                 videoUrl: product['رابط الفيديو'] || null,
             };
         }
@@ -206,7 +226,7 @@ async function getAIResponse(userMessage, systemPrompt, sheetData, history) {
     const messages = [
         { role: "system", content: fullPrompt },
         ...history,
-        { role: "user",   content: userMessage }
+        { role: "user", content: userMessage }
     ];
 
     try {
@@ -236,10 +256,8 @@ async function saveMessage(botId, sender, message, reply) {
 }
 
 async function startEngine(bot) {
-    // التعديل: التأكد من أن الـ ID هو رقم صحيح
-    const botId = parseInt(bot.bot_id); 
-    
-    // التعديل: شرط أمان للتحقق من وجود البوت في قاعدة البيانات قبل التشغيل
+    const botId = parseInt(bot.bot_id);
+
     try {
         const check = await db.query("SELECT id FROM bots WHERE id = $1", [botId]);
         if (check.rows.length === 0) {
@@ -280,11 +298,17 @@ async function startEngine(bot) {
 
         if (connection === 'close') {
             const statusCode = lastDisconnect?.error?.output?.statusCode;
-            const loggedOut  = statusCode === DisconnectReason.loggedOut;
+            const loggedOut = statusCode === DisconnectReason.loggedOut;
             delete activeBots[botId];
 
-            if (!state.creds || !state.creds.me) {
-                console.log(`ℹ️ البوت ${botId} بانتظار مسح كود QR...`);
+            // 2) التعديل داخل connection.update
+            if (!state.creds?.me) {
+                console.log(`🔄 إعادة إنشاء جلسة جديدة للبوت ${botId}`);
+                delete activeBots[botId];
+                await deleteSessionFromDB(botId);
+                setTimeout(() => {
+                    startEngine(bot);
+                }, 3000);
                 return;
             }
 
@@ -318,8 +342,11 @@ async function startEngine(bot) {
         const msg = messages[0];
         if (!msg.message || msg.key.fromMe) return;
 
+        // 3) التعديل داخل messages.upsert
         const jid = msg.key.remoteJid;
-        if (jid.endsWith('@g.us')) return;
+        if (!jid || jid.endsWith('@g.us')) {
+            return;
+        }
 
         try {
             const text = msg.message.conversation || msg.message.extendedTextMessage?.text;
@@ -332,10 +359,10 @@ async function startEngine(bot) {
             const systemPrompt = res.rows[0]?.prompt || null;
             if (!systemPrompt) return;
 
-            const sheetUrl  = res.rows[0]?.sheet_url;
+            const sheetUrl = res.rows[0]?.sheet_url;
             const sheetData = await getSheetData(sheetUrl, botId);
-            const history   = await getConversationHistory(botId, jid);
-            const reply     = await getAIResponse(text, systemPrompt, sheetData, history);
+            const history = await getConversationHistory(botId, jid);
+            const reply = await getAIResponse(text, systemPrompt, sheetData, history);
             if (!reply) return;
 
             await saveToMemory(botId, jid, 'user', text);
@@ -343,7 +370,7 @@ async function startEngine(bot) {
 
             const productInfo = extractProductInfo(sheetData, reply);
             let finalText = reply;
-            if (productInfo?.siteUrl)  finalText += `\n\n🌐 رابط المنتج: ${productInfo.siteUrl}`;
+            if (productInfo?.siteUrl) finalText += `\n\n🌐 رابط المنتج: ${productInfo.siteUrl}`;
             if (productInfo?.videoUrl) finalText += `\n🎥 شاهد الفيديو: ${productInfo.videoUrl}`;
 
             await sock.sendMessage(jid, { text: finalText });
@@ -358,15 +385,25 @@ async function startEngine(bot) {
     return sock;
 }
 
+// 4) استبدال stopEngine() بالكامل
 function stopEngine(botId) {
     const sock = activeBots[botId];
+
     if (sock) {
-        try { sock.end(); } catch (e) {}
+        try {
+            sock.ws.close();
+        } catch (e) {}
+
         delete activeBots[botId];
     }
+
     delete sheetCache[botId];
     reconnectAttempts[botId] = 0;
-    if (global.qrCodes) delete global.qrCodes[botId];
+
+    if (global.qrCodes) {
+        delete global.qrCodes[botId];
+    }
+
     console.log(`🛑 تم إيقاف البوت ${botId}`);
 }
 
