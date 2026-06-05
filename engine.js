@@ -302,16 +302,6 @@ async function startEngine(bot) {
             delete activeBots[botId];
 
             // 2) التعديل داخل connection.update
-            if (!state.creds?.me) {
-                console.log(`🔄 إعادة إنشاء جلسة جديدة للبوت ${botId}`);
-                delete activeBots[botId];
-                await deleteSessionFromDB(botId);
-                setTimeout(() => {
-                    startEngine(bot);
-                }, 3000);
-                return;
-            }
-
             if (loggedOut) {
                 console.log(`❌ تم تسجيل خروج البوت ${botId}`);
                 if (global.qrCodes) delete global.qrCodes[botId];
@@ -335,6 +325,8 @@ async function startEngine(bot) {
             console.log(`✅ البوت ${botId} متصل`);
             reconnectAttempts[botId] = 0;
             if (global.qrCodes) delete global.qrCodes[botId];
+            // ✅ احفظ الجلسة فوراً بعد الاتصال الناجح
+            await saveCreds();
         }
     });
 
