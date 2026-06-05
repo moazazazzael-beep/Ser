@@ -303,6 +303,39 @@ app.get('/admin-panel', isAdmin, async (req, res) => {
     }
 });
 
+
+// ─────────────────────────────────────────────
+// Admin: جلب بوتات يوزر معين (JSON)
+// ─────────────────────────────────────────────
+app.get("/admin/user-bots/:userId", isAdmin, async (req, res) => {
+    try {
+        const result = await db.query(
+            `SELECT b.id, b.client_name, b.client_id, b.is_active,
+                    (SELECT COUNT(*) FROM auth_sessions WHERE bot_id = b.id) > 0 AS has_session
+             FROM bots b WHERE b.user_id = $1 ORDER BY b.id ASC`,
+            [req.params.userId]
+        );
+        res.json(result.rows);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// Admin: حذف بوت معين
+app.post("/admin/delete-bot", isAdmin, async (req, res) => {
+    const botId = parseInt(req.body.bot_id);
+    try {
+        stopEngine(botId);
+        await db.query("DELETE FROM auth_sessions WHERE bot_id = $1", [botId]);
+        await db.query("DELETE FROM messages WHERE client_id = $1", [String(botId)]);
+        await db.query("DELETE FROM conversations WHERE bot_id = $1", [botId]);
+        await db.query("DELETE FROM bots WHERE id = $1", [botId]);
+        res.json({ success: true });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
 app.post('/activate-client', isAdmin, async (req, res) => {
     try {
         await db.query("UPDATE users SET is_active = true WHERE id = $1", [req.body.id]);
@@ -330,7 +363,15 @@ app.post('/delete-client', isAdmin, async (req, res) => {
 app.listen(PORT, '0.0.0.0', async () => {
     console.log(`🚀 النظام يعمل على المنفذ ${PORT}`);
     try {
-        const botsRes = await db.query("SELECT * FROM bots WHERE is_active = true");
+        // ✅ شغّل فقط البوتات اللي عندها session محفوظة في الداتابيز
+        const botsRes = await db.query(`
+            SELECT b.* FROM bots b
+            INNER JOIN auth_sessions a ON a.bot_id = b.id
+            WHERE b.is_active = true
+        `);
+        if (botsRes.rows.length === 0) {
+            console.log("ℹ️ لا يوجد بوتات جاهزة للتشغيل (لا session محفوظة).");
+        }
         for (const bot of botsRes.rows) {
             console.log(`🔄 تشغيل البوت ${bot.id}...`);
             startEngine({ bot_id: bot.id, client_name: bot.client_name || 'NexaBot' });
