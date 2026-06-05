@@ -9,7 +9,6 @@ const activeBots = {};
 const sheetCache = {};
 const CACHE_TTL = 5 * 60 * 1000;
 
-// عداد محاولات الـ reconnect لكل بوت
 const reconnectAttempts = {};
 const MAX_RECONNECT = 5;
 
@@ -240,7 +239,6 @@ async function startEngine(bot) {
     const botId = bot.bot_id;
     if (activeBots[botId]) return activeBots[botId];
 
-    // ✅ reset عداد المحاولات عند بداية جديدة
     reconnectAttempts[botId] = reconnectAttempts[botId] || 0;
 
     const { state, saveCreds } = await useDBAuthState(botId);
@@ -250,7 +248,10 @@ async function startEngine(bot) {
         version,
         auth: state,
         logger: pino({ level: 'silent' }),
-        browser: [bot.client_name || "NexaBot", "Chrome", "1.0.0"]
+        browser: [bot.client_name || "NexaBot", "Chrome", "1.0.0"],
+        connectTimeoutMs: 60000,
+        defaultQueryTimeoutMs: 60000,
+        keepAliveIntervalMs: 15000
     });
 
     activeBots[botId] = sock;
@@ -274,7 +275,6 @@ async function startEngine(bot) {
                 reconnectAttempts[botId] = 0;
                 await deleteSessionFromDB(botId);
             } else {
-                // ✅ حماية من الـ reconnect loop اللانهائي
                 reconnectAttempts[botId] = (reconnectAttempts[botId] || 0) + 1;
 
                 if (reconnectAttempts[botId] > MAX_RECONNECT) {
@@ -283,7 +283,6 @@ async function startEngine(bot) {
                     return;
                 }
 
-                // ✅ exponential backoff: 5s, 10s, 20s, 40s, 80s
                 const delay = 5000 * Math.pow(2, reconnectAttempts[botId] - 1);
                 console.log(`⚠️ إعادة اتصال البوت ${botId} بعد ${delay / 1000}s (محاولة ${reconnectAttempts[botId]}/${MAX_RECONNECT})...`);
                 setTimeout(() => startEngine(bot), delay);
@@ -291,7 +290,7 @@ async function startEngine(bot) {
 
         } else if (connection === 'open') {
             console.log(`✅ البوت ${botId} متصل`);
-            reconnectAttempts[botId] = 0; // ✅ reset عند النجاح
+            reconnectAttempts[botId] = 0;
             if (global.qrCodes) delete global.qrCodes[botId];
         }
     });
@@ -307,8 +306,9 @@ async function startEngine(bot) {
             const text = msg.message.conversation || msg.message.extendedTextMessage?.text;
             if (!text) return;
 
+            // تم تصحيح الاستعلام ليطابق column name (client_id)
             const res = await db.query(
-                "SELECT prompt, sheet_url FROM bots WHERE id = $1",
+                "SELECT prompt, sheet_url FROM bots WHERE client_id = $1",
                 [botId]
             );
             const systemPrompt = res.rows[0]?.prompt || null;
@@ -357,3 +357,4 @@ function isEngineRunning(botId) {
 }
 
 module.exports = { startEngine, stopEngine, isEngineRunning };
+
