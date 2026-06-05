@@ -265,6 +265,7 @@ app.post('/delete-bot', isAuthenticated, async (req, res) => {
         if (!check.rows[0]) return res.status(403).send("🚫 غير مصرح.");
 
         stopEngine(botId);
+        await db.query("DELETE FROM auth_sessions WHERE bot_id = $1", [botId]);
         await db.query("DELETE FROM messages WHERE client_id = $1", [String(botId)]);
         await db.query("DELETE FROM conversations WHERE bot_id = $1", [botId]);
         await db.query("DELETE FROM bots WHERE id = $1", [botId]);
