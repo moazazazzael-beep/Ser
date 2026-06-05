@@ -70,6 +70,22 @@
         .empty-state { text-align: center; padding: 3rem; color: var(--muted); }
         .empty-state i { font-size: 2.5rem; opacity: 0.2; margin-bottom: 0.75rem; display: block; }
 
+
+        .btn-bots { display: flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0.9rem; border-radius: 8px; border: 1px solid rgba(59,130,246,0.3); background: rgba(59,130,246,0.1); color: #93c5fd; font-family: "Cairo", sans-serif; font-size: 0.78rem; font-weight: 700; cursor: pointer; transition: all 0.2s; }
+        .btn-bots:hover { background: rgba(59,130,246,0.25); }
+        .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 100; align-items: center; justify-content: center; }
+        .modal-overlay.open { display: flex; }
+        .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 1.75rem; width: 90%; max-width: 500px; position: relative; animation: fadeUp 0.3s ease; }
+        .modal-title { font-size: 1rem; font-weight: 800; color: #fff; margin-bottom: 1.25rem; }
+        .modal-close { position: absolute; top: 1rem; left: 1rem; background: none; border: none; color: var(--muted); font-size: 1.2rem; cursor: pointer; }
+        .bot-row { display: flex; align-items: center; justify-content: space-between; padding: 0.75rem; border-radius: 10px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); margin-bottom: 0.5rem; }
+        .bot-info .bot-name { color: #fff; font-weight: 700; font-size: 0.85rem; }
+        .bot-info .bot-meta { color: var(--muted); font-size: 0.72rem; margin-top: 0.1rem; }
+        .has-session { font-size: 0.68rem; padding: 0.2rem 0.5rem; border-radius: 10px; background: rgba(34,197,94,0.12); color: #86efac; border: 1px solid rgba(34,197,94,0.25); }
+        .no-session { font-size: 0.68rem; padding: 0.2rem 0.5rem; border-radius: 10px; background: rgba(239,68,68,0.1); color: #fca5a5; border: 1px solid rgba(239,68,68,0.2); }
+        .btn-del-bot { padding: 0.35rem 0.75rem; border-radius: 8px; border: 1px solid rgba(239,68,68,0.2); background: rgba(239,68,68,0.1); color: #fca5a5; font-family: "Cairo", sans-serif; font-size: 0.75rem; font-weight: 700; cursor: pointer; transition: all 0.2s; }
+        .btn-del-bot:hover { background: rgba(239,68,68,0.3); }
+
         @media(max-width: 600px) {
             .top-stats { grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
             .wrapper { padding: 1.25rem 1rem 3rem; }
@@ -173,6 +189,9 @@
                                         <button class="btn-activate"><i class="fas fa-check"></i> تفعيل</button>
                                     </form>
                                     <% } %>
+                                    <button class="btn-bots" onclick="showUserBots(<%= user.id %>, '<%= user.email %>')">
+                                        <i class="fas fa-robot"></i> بوتات
+                                    </button>
                                     <form action="/delete-client" method="POST" onsubmit="return confirm('حذف المستخدم وكل بوتاته نهائياً؟')">
                                         <input type="hidden" name="id" value="<%= user.id %>">
                                         <button class="btn-del"><i class="fas fa-trash"></i> حذف</button>
@@ -189,3 +208,69 @@
     </div>
 </body>
 </html>
+
+<!-- Modal بوتات المستخدم -->
+<div class="modal-overlay" id="botsModal">
+    <div class="modal">
+        <button class="modal-close" onclick="closeModal()"><i class="fas fa-times"></i></button>
+        <div class="modal-title" id="modal-title">بوتات المستخدم</div>
+        <div id="modal-body"><div id="modal-loading"><i class="fas fa-spinner fa-spin"></i> جاري التحميل...</div></div>
+    </div>
+</div>
+
+<script>
+async function showUserBots(userId, email) {
+    document.getElementById('modal-title').textContent = 'بوتات: ' + email;
+    document.getElementById('modal-body').innerHTML = '<div id="modal-loading"><i class="fas fa-spinner fa-spin"></i> جاري التحميل...</div>';
+    document.getElementById('botsModal').classList.add('open');
+
+    try {
+        const res = await fetch('/admin/user-bots/' + userId);
+        const bots = await res.json();
+        let html = '';
+        if (!bots.length) {
+            html = '<p style="color:var(--muted);text-align:center;padding:1rem;">لا يوجد بوتات لهذا المستخدم</p>';
+        } else {
+            bots.forEach(bot => {
+                const sessionBadge = bot.has_session
+                    ? '<span class="has-session">✅ متصل</span>'
+                    : '<span class="no-session">❌ بدون session</span>';
+                html += `<div class="bot-row">
+                    <div class="bot-info">
+                        <div class="bot-name">🤖 ${bot.client_name || 'بوت'} <small style="color:var(--muted)">#${bot.id}</small></div>
+                        <div class="bot-meta">${bot.client_id} &nbsp; ${sessionBadge}</div>
+                    </div>
+                    <button class="btn-del-bot" onclick="deleteBot(${bot.id}, this)"><i class="fas fa-trash"></i> حذف</button>
+                </div>`;
+            });
+        }
+        document.getElementById('modal-body').innerHTML = html;
+    } catch(e) {
+        document.getElementById('modal-body').innerHTML = '<p style="color:#fca5a5;text-align:center;">خطأ في جلب البيانات</p>';
+    }
+}
+
+async function deleteBot(botId, btn) {
+    if (!confirm('حذف هذا البوت نهائياً مع كل بياناته؟')) return;
+    btn.disabled = true;
+    btn.textContent = '...';
+    const fd = new FormData();
+    fd.append('bot_id', botId);
+    const res = await fetch('/admin/delete-bot', { method: 'POST', body: fd });
+    const data = await res.json();
+    if (data.success) {
+        btn.closest('.bot-row').remove();
+    } else {
+        alert('خطأ: ' + data.error);
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-trash"></i> حذف';
+    }
+}
+
+function closeModal() {
+    document.getElementById('botsModal').classList.remove('open');
+}
+document.getElementById('botsModal').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+});
+</script>
