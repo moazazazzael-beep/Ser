@@ -269,6 +269,12 @@ async function startEngine(bot) {
             const loggedOut  = statusCode === DisconnectReason.loggedOut;
             delete activeBots[botId];
 
+            // منع إعادة الاتصال إذا لم تكن هناك بيانات جلسة (بانتظار مسح QR)
+            if (!state.creds || !state.creds.me) {
+                console.log(`ℹ️ البوت ${botId} بانتظار مسح كود QR...`);
+                return;
+            }
+
             if (loggedOut) {
                 console.log(`❌ تم تسجيل خروج البوت ${botId}`);
                 if (global.qrCodes) delete global.qrCodes[botId];
@@ -284,7 +290,7 @@ async function startEngine(bot) {
                 }
 
                 const delay = 5000 * Math.pow(2, reconnectAttempts[botId] - 1);
-                console.log(`⚠️ إعادة اتصال البوت ${botId} بعد ${delay / 1000}s (محاولة ${reconnectAttempts[botId]}/${MAX_RECONNECT})...`);
+                console.log(`⚠️ إعادة اتصال البوت ${botId} بعد ${delay / 1000}s...`);
                 setTimeout(() => startEngine(bot), delay);
             }
 
@@ -306,10 +312,10 @@ async function startEngine(bot) {
             const text = msg.message.conversation || msg.message.extendedTextMessage?.text;
             if (!text) return;
 
-            // تم تصحيح الاستعلام ليطابق column name (client_id)
+            // تم التعديل لاستخدام parseInt(botId) ومطابقة id في قاعدة البيانات
             const res = await db.query(
                 "SELECT prompt, sheet_url FROM bots WHERE id = $1",
-                [botId]
+                [parseInt(botId)]
             );
             const systemPrompt = res.rows[0]?.prompt || null;
             if (!systemPrompt) return;
