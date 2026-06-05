@@ -265,7 +265,6 @@ app.post('/delete-bot', isAuthenticated, async (req, res) => {
         if (!check.rows[0]) return res.status(403).send("🚫 غير مصرح.");
 
         stopEngine(botId);
-        await db.query("DELETE FROM auth_sessions WHERE bot_id = $1", [botId]);
         await db.query("DELETE FROM messages WHERE client_id = $1", [String(botId)]);
         await db.query("DELETE FROM conversations WHERE bot_id = $1", [botId]);
         await db.query("DELETE FROM bots WHERE id = $1", [botId]);
@@ -355,6 +354,27 @@ app.post('/delete-client', isAdmin, async (req, res) => {
         res.redirect('/admin-panel');
     } catch (err) {
         res.status(500).send("خطأ أثناء حذف الحساب.");
+    }
+});
+
+// ─────────────────────────────────────────────
+// API: حالة البوتات (للـ dashboard polling)
+// ─────────────────────────────────────────────
+app.get('/api/bots-status', isAuthenticated, async (req, res) => {
+    const userId = req.session.user.id;
+    try {
+        const botsRes = await db.query(
+            "SELECT id FROM bots WHERE user_id = $1 ORDER BY id ASC",
+            [userId]
+        );
+        const result = botsRes.rows.map(bot => ({
+            id: bot.id,
+            connected: isEngineRunning(bot.id),
+            qr: global.qrCodes?.[bot.id] || null
+        }));
+        res.json(result);
+    } catch (err) {
+        res.status(500).json({ error: 'خطأ' });
     }
 });
 
