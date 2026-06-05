@@ -308,7 +308,7 @@ async function startEngine(bot) {
 
             // تم تصحيح الاستعلام ليطابق column name (client_id)
             const res = await db.query(
-                "SELECT prompt, sheet_url FROM bots WHERE client_id = $1",
+                "SELECT prompt, sheet_url FROM bots WHERE id = $1",
                 [botId]
             );
             const systemPrompt = res.rows[0]?.prompt || null;
