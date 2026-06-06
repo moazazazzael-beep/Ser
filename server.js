@@ -338,18 +338,20 @@ app.post("/admin/delete-bot", isAdmin, async (req, res) => {
 });
 
 // ─────────────────────────────────────────────
-// تفعيل العميل مع الباقة
+// تفعيل العميل مع الباقة ← الجديد
 // ─────────────────────────────────────────────
 app.post('/activate-client', isAdmin, async (req, res) => {
     try {
         const { id, plan } = req.body;
         const selectedPlan = plan || 'starter';
 
+        // تفعيل المستخدم وتحديد الباقة
         await db.query(
             "UPDATE users SET is_active = true, plan = $1 WHERE id = $2",
             [selectedPlan, id]
         );
 
+        // تحديد تاريخ انتهاء الباقة لكل بوتاته (شهر من دلوقتي)
         await db.query(
             "UPDATE bots SET expires_at = NOW() + INTERVAL '30 days' WHERE user_id = $1",
             [id]
@@ -363,7 +365,7 @@ app.post('/activate-client', isAdmin, async (req, res) => {
 });
 
 // ─────────────────────────────────────────────
-// تجديد اشتراك عميل
+// تجديد اشتراك عميل ← الجديد
 // ─────────────────────────────────────────────
 app.post('/renew-client', isAdmin, async (req, res) => {
     try {
@@ -375,6 +377,7 @@ app.post('/renew-client', isAdmin, async (req, res) => {
             [selectedPlan, id]
         );
 
+        // تجديد شهر من دلوقتي
         await db.query(
             "UPDATE bots SET expires_at = NOW() + INTERVAL '30 days' WHERE user_id = $1",
             [id]
@@ -421,7 +424,7 @@ app.get('/api/bots-status', isAuthenticated, async (req, res) => {
 });
 
 // ─────────────────────────────────────────────
-// تشغيل السيرفر
+// تشغيل السيرفر — بدون auth_sessions
 // ─────────────────────────────────────────────
 app.listen(PORT, '0.0.0.0', async () => {
     console.log(`🚀 النظام يعمل على المنفذ ${PORT}`);
