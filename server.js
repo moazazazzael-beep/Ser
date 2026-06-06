@@ -204,15 +204,17 @@ app.get('/dashboard', isAuthenticated, async (req, res) => {
             }
         }
 
-        // جيب الباقة
-        const userPlanRes = await db.query("SELECT plan FROM users WHERE id = $1", [userId]);
-        const userPlan = userPlanRes.rows[0]?.plan || 'starter';
-        const maxBots  = userPlan === 'pro' ? 2 : 1;
+        // جيب الباقة وتاريخ الانتهاء وحالة التفعيل من users مباشرة
+        const userPlanRes = await db.query("SELECT plan, expires_at, is_active FROM users WHERE id = $1", [userId]);
+        const userPlan     = userPlanRes.rows[0]?.plan      || 'starter';
+        const userExpires  = userPlanRes.rows[0]?.expires_at || null;
+        const userIsActive = userPlanRes.rows[0]?.is_active  || false;
+        const maxBots      = userPlan === 'pro' ? 2 : 1;
 
         const botsWithStats = bots.map(bot => ({
             ...bot,
             connected: isEngineRunning(bot.id),
-            qr: global.qrCodes?.[bot.id] || null,
+            qr: (userIsActive && global.qrCodes?.[bot.id]) || null,
             stats: statsMap[String(bot.id)] || { total: 0, today: 0, contacts: 0 },
             messages: messagesMap[String(bot.id)] || []
         }));
@@ -221,7 +223,9 @@ app.get('/dashboard', isAuthenticated, async (req, res) => {
             bots: botsWithStats,
             canAddBot: bots.length < maxBots,
             userEmail: req.session.user.email,
-            userPlan
+            userPlan,
+            userExpires,
+            userIsActive
         });
 
     } catch (err) {
@@ -351,9 +355,9 @@ app.post('/activate-client', isAdmin, async (req, res) => {
             [selectedPlan, id]
         );
 
-        // تحديد تاريخ انتهاء الباقة لكل بوتاته (شهر من دلوقتي)
+        // تحديد تاريخ انتهاء الباقة في جدول users مباشرة
         await db.query(
-            "UPDATE bots SET expires_at = NOW() + INTERVAL '30 days' WHERE user_id = $1",
+            "UPDATE users SET expires_at = NOW() + INTERVAL '30 days' WHERE id = $1",
             [id]
         );
 
@@ -377,9 +381,9 @@ app.post('/renew-client', isAdmin, async (req, res) => {
             [selectedPlan, id]
         );
 
-        // تجديد شهر من دلوقتي
+        // تجديد شهر من دلوقتي في جدول users
         await db.query(
-            "UPDATE bots SET expires_at = NOW() + INTERVAL '30 days' WHERE user_id = $1",
+            "UPDATE users SET expires_at = NOW() + INTERVAL '30 days' WHERE id = $1",
             [id]
         );
 
