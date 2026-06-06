@@ -109,7 +109,7 @@ app.post('/login', loginLimiter, async (req, res) => {
         }
 
         if (!user.is_active) {
-            return res.redirect('/login?inactive=1');
+            return res.send("❌ حسابك غير مفعل بعد، يرجى التواصل مع الإدارة للتفعيل.");
         }
 
         req.session.user = { id: user.id, email: user.email, is_admin: user.is_admin };
