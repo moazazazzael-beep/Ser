@@ -19,8 +19,6 @@
         .bg-blob-1 { width: 600px; height: 600px; background: rgba(59,130,246,0.07); top: -200px; right: -200px; }
         .bg-blob-2 { width: 400px; height: 400px; background: rgba(239,68,68,0.05); bottom: -100px; left: -100px; }
         .wrapper { position: relative; z-index: 1; max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
-
-        /* HEADER */
         .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border); }
         .logo { display: flex; align-items: center; gap: 0.75rem; }
         .logo-icon { width: 42px; height: 42px; border-radius: 12px; background: linear-gradient(135deg, #ef4444, #b91c1c); display: flex; align-items: center; justify-content: center; font-size: 1.1rem; box-shadow: 0 0 20px rgba(239,68,68,0.4); }
@@ -29,22 +27,16 @@
         .admin-badge { font-size: 0.72rem; background: rgba(239,68,68,0.12); color: #fca5a5; padding: 0.3rem 0.8rem; border-radius: 20px; border: 1px solid rgba(239,68,68,0.3); font-weight: 700; }
         .btn-logout { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 1.1rem; border-radius: 10px; border: 1px solid rgba(239,68,68,0.3); color: #fca5a5; background: rgba(239,68,68,0.08); font-family: 'Cairo', sans-serif; font-size: 0.82rem; font-weight: 600; cursor: pointer; text-decoration: none; transition: all 0.2s; }
         .btn-logout:hover { background: rgba(239,68,68,0.18); color: #fff; }
-
-        /* STATS */
         .top-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 2rem; }
         .top-stat { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 1.25rem; text-align: center; animation: fadeUp 0.5s ease both; }
         .top-stat:nth-child(2) { animation-delay: 0.1s; }
         .top-stat:nth-child(3) { animation-delay: 0.2s; }
         .top-stat-num { font-size: 2rem; font-weight: 900; color: #fff; }
         .top-stat-label { font-size: 0.72rem; color: var(--muted); margin-top: 0.2rem; }
-
-        /* CARD */
         .card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 2rem; animation: fadeUp 0.5s ease both; }
         .card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(59,130,246,0.4), transparent); }
         @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
         .card-title { font-size: 0.95rem; font-weight: 800; color: #fff; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem; }
-
-        /* TABLE */
         .table-wrap { overflow-x: auto; }
         table { width: 100%; border-collapse: separate; border-spacing: 0 0.5rem; }
         thead th { font-size: 0.72rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; padding: 0.5rem 1rem; text-align: right; }
@@ -53,24 +45,24 @@
         tbody td { padding: 1rem; font-size: 0.85rem; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
         tbody td:first-child { border-right: 1px solid var(--border); border-radius: 12px 0 0 12px; }
         tbody td:last-child { border-left: 1px solid var(--border); border-radius: 0 12px 12px 0; }
-
         .user-email { font-weight: 700; color: #fff; }
         .user-id { font-size: 0.7rem; color: var(--muted); margin-top: 0.2rem; }
         .bots-count { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.8rem; color: var(--blue); background: rgba(59,130,246,0.1); padding: 0.25rem 0.65rem; border-radius: 20px; border: 1px solid rgba(59,130,246,0.2); }
-
         .badge-active { display: inline-block; padding: 0.3rem 0.75rem; border-radius: 20px; font-size: 0.72rem; font-weight: 700; background: rgba(34,197,94,0.12); color: #86efac; border: 1px solid rgba(34,197,94,0.25); }
         .badge-pending { display: inline-block; padding: 0.3rem 0.75rem; border-radius: 20px; font-size: 0.72rem; font-weight: 700; background: rgba(251,191,36,0.1); color: #fde68a; border: 1px solid rgba(251,191,36,0.25); }
-
-        .actions { display: flex; gap: 0.5rem; }
+        .badge-plan { display: inline-block; padding: 0.2rem 0.6rem; border-radius: 20px; font-size: 0.68rem; font-weight: 700; margin-top: 0.3rem; }
+        .badge-starter { background: rgba(59,130,246,0.12); color: #93c5fd; border: 1px solid rgba(59,130,246,0.25); }
+        .badge-pro { background: rgba(168,85,247,0.12); color: #d8b4fe; border: 1px solid rgba(168,85,247,0.25); }
+        .actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
         .btn-activate { display: flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0.9rem; border-radius: 8px; border: none; background: rgba(34,197,94,0.15); color: #86efac; font-family: 'Cairo', sans-serif; font-size: 0.78rem; font-weight: 700; cursor: pointer; border: 1px solid rgba(34,197,94,0.25); transition: all 0.2s; }
         .btn-activate:hover { background: rgba(34,197,94,0.3); }
+        .btn-renew { display: flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0.9rem; border-radius: 8px; border: none; background: rgba(59,130,246,0.15); color: #93c5fd; font-family: 'Cairo', sans-serif; font-size: 0.78rem; font-weight: 700; cursor: pointer; border: 1px solid rgba(59,130,246,0.25); transition: all 0.2s; }
+        .btn-renew:hover { background: rgba(59,130,246,0.3); }
         .btn-del { display: flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0.9rem; border-radius: 8px; border: none; background: rgba(239,68,68,0.1); color: #fca5a5; font-family: 'Cairo', sans-serif; font-size: 0.78rem; font-weight: 700; cursor: pointer; border: 1px solid rgba(239,68,68,0.2); transition: all 0.2s; }
         .btn-del:hover { background: rgba(239,68,68,0.25); }
-
+        .plan-select { padding: 0.35rem 0.6rem; border-radius: 8px; border: 1px solid rgba(59,130,246,0.3); background: rgba(59,130,246,0.08); color: #93c5fd; font-family: 'Cairo', sans-serif; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
         .empty-state { text-align: center; padding: 3rem; color: var(--muted); }
         .empty-state i { font-size: 2.5rem; opacity: 0.2; margin-bottom: 0.75rem; display: block; }
-
-
         .btn-bots { display: flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0.9rem; border-radius: 8px; border: 1px solid rgba(59,130,246,0.3); background: rgba(59,130,246,0.1); color: #93c5fd; font-family: "Cairo", sans-serif; font-size: 0.78rem; font-weight: 700; cursor: pointer; transition: all 0.2s; }
         .btn-bots:hover { background: rgba(59,130,246,0.25); }
         .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 100; align-items: center; justify-content: center; }
@@ -81,11 +73,11 @@
         .bot-row { display: flex; align-items: center; justify-content: space-between; padding: 0.75rem; border-radius: 10px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); margin-bottom: 0.5rem; }
         .bot-info .bot-name { color: #fff; font-weight: 700; font-size: 0.85rem; }
         .bot-info .bot-meta { color: var(--muted); font-size: 0.72rem; margin-top: 0.1rem; }
-        .has-session { font-size: 0.68rem; padding: 0.2rem 0.5rem; border-radius: 10px; background: rgba(34,197,94,0.12); color: #86efac; border: 1px solid rgba(34,197,94,0.25); }
-        .no-session { font-size: 0.68rem; padding: 0.2rem 0.5rem; border-radius: 10px; background: rgba(239,68,68,0.1); color: #fca5a5; border: 1px solid rgba(239,68,68,0.2); }
         .btn-del-bot { padding: 0.35rem 0.75rem; border-radius: 8px; border: 1px solid rgba(239,68,68,0.2); background: rgba(239,68,68,0.1); color: #fca5a5; font-family: "Cairo", sans-serif; font-size: 0.75rem; font-weight: 700; cursor: pointer; transition: all 0.2s; }
         .btn-del-bot:hover { background: rgba(239,68,68,0.3); }
-
+        .expires-info { font-size: 0.68rem; color: var(--muted); margin-top: 0.2rem; }
+        .expires-soon { color: #fde68a; }
+        .expires-ok { color: #86efac; }
         @media(max-width: 600px) {
             .top-stats { grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
             .wrapper { padding: 1.25rem 1rem 3rem; }
@@ -98,7 +90,6 @@
     <div class="bg-blob bg-blob-2"></div>
 
     <div class="wrapper">
-        <!-- Header -->
         <div class="header">
             <div class="logo">
                 <div class="logo-icon"><i class="fas fa-shield-alt" style="color:#fff;"></i></div>
@@ -113,7 +104,6 @@
             </div>
         </div>
 
-        <!-- Top Stats -->
         <div class="top-stats">
             <div class="top-stat">
                 <div style="font-size:1.5rem;margin-bottom:0.3rem;">👥</div>
@@ -132,7 +122,6 @@
             </div>
         </div>
 
-        <!-- Users Table -->
         <div class="card" style="position:relative;">
             <div class="card-title">
                 <i class="fas fa-users" style="color:var(--blue);"></i>
@@ -177,6 +166,11 @@
                             <td>
                                 <% if (user.is_active) { %>
                                     <span class="badge-active"><i class="fas fa-check-circle" style="margin-left:0.3rem;"></i>مفعّل</span>
+                                    <div>
+                                        <span class="badge-plan <%= user.plan === 'pro' ? 'badge-pro' : 'badge-starter' %>">
+                                            <%= user.plan === 'pro' ? '👑 احترافي' : '⭐ أساسي' %>
+                                        </span>
+                                    </div>
                                 <% } else { %>
                                     <span class="badge-pending"><i class="fas fa-clock" style="margin-left:0.3rem;"></i>بانتظار التفعيل</span>
                                 <% } %>
@@ -184,9 +178,24 @@
                             <td>
                                 <div class="actions">
                                     <% if (!user.is_active) { %>
-                                    <form action="/activate-client" method="POST">
+                                    <!-- تفعيل مع اختيار الباقة -->
+                                    <form action="/activate-client" method="POST" style="display:flex;gap:0.4rem;align-items:center;">
                                         <input type="hidden" name="id" value="<%= user.id %>">
+                                        <select name="plan" class="plan-select">
+                                            <option value="starter">⭐ أساسي - 300ج</option>
+                                            <option value="pro">👑 احترافي - 600ج</option>
+                                        </select>
                                         <button class="btn-activate"><i class="fas fa-check"></i> تفعيل</button>
+                                    </form>
+                                    <% } else { %>
+                                    <!-- تجديد اشتراك -->
+                                    <form action="/renew-client" method="POST" style="display:flex;gap:0.4rem;align-items:center;">
+                                        <input type="hidden" name="id" value="<%= user.id %>">
+                                        <select name="plan" class="plan-select">
+                                            <option value="starter" <%= user.plan === 'starter' ? 'selected' : '' %>>⭐ أساسي - 300ج</option>
+                                            <option value="pro" <%= user.plan === 'pro' ? 'selected' : '' %>>👑 احترافي - 600ج</option>
+                                        </select>
+                                        <button class="btn-renew"><i class="fas fa-sync"></i> تجديد</button>
                                     </form>
                                     <% } %>
                                     <button class="btn-bots" onclick="showUserBots(<%= user.id %>, '<%= user.email %>')">
@@ -209,7 +218,6 @@
 </body>
 </html>
 
-<!-- Modal بوتات المستخدم -->
 <div class="modal-overlay" id="botsModal">
     <div class="modal">
         <button class="modal-close" onclick="closeModal()"><i class="fas fa-times"></i></button>
@@ -232,13 +240,18 @@ async function showUserBots(userId, email) {
             html = '<p style="color:var(--muted);text-align:center;padding:1rem;">لا يوجد بوتات لهذا المستخدم</p>';
         } else {
             bots.forEach(bot => {
-                const sessionBadge = bot.has_session
-                    ? '<span class="has-session">✅ متصل</span>'
-                    : '<span class="no-session">❌ بدون session</span>';
+                const expires = bot.expires_at
+                    ? new Date(bot.expires_at).toLocaleDateString('ar-EG')
+                    : 'غير محدد';
+                const isExpired = bot.expires_at && new Date(bot.expires_at) < new Date();
+                const expiresClass = isExpired ? 'expires-soon' : 'expires-ok';
                 html += `<div class="bot-row">
                     <div class="bot-info">
                         <div class="bot-name">🤖 ${bot.client_name || 'بوت'} <small style="color:var(--muted)">#${bot.id}</small></div>
-                        <div class="bot-meta">${bot.client_id} &nbsp; ${sessionBadge}</div>
+                        <div class="bot-meta">${bot.client_id}</div>
+                        <div class="expires-info ${expiresClass}">
+                            ${isExpired ? '⚠️ منتهي' : '✅ ينتهي'}: ${expires}
+                        </div>
                     </div>
                     <button class="btn-del-bot" onclick="deleteBot(${bot.id}, this)"><i class="fas fa-trash"></i> حذف</button>
                 </div>`;
