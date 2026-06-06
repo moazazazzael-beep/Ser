@@ -16,13 +16,12 @@
 body{
   background:var(--bg);color:var(--text);font-family:'Cairo',sans-serif;
   min-height:100vh;display:flex;align-items:center;justify-content:center;
-  padding:1.5rem;overflow:hidden;
+  padding:1.5rem;overflow-x:hidden;
 }
 .bg-grid{position:fixed;inset:0;z-index:0;background-image:linear-gradient(rgba(59,130,246,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(59,130,246,0.03) 1px,transparent 1px);background-size:60px 60px;}
 .bg-blob{position:fixed;z-index:0;border-radius:50%;filter:blur(120px);pointer-events:none;}
 .bg-blob-1{width:500px;height:500px;background:rgba(59,130,246,0.07);top:-200px;right:-200px;}
 .bg-blob-2{width:400px;height:400px;background:rgba(99,102,241,0.05);bottom:-150px;left:-150px;}
-
 .card{
   position:relative;z-index:1;width:100%;max-width:420px;
   background:var(--surface);border:1px solid var(--border);
@@ -32,16 +31,13 @@ body{
 }
 .card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;border-radius:24px 24px 0 0;background:linear-gradient(90deg,transparent,rgba(59,130,246,0.5),transparent);}
 @keyframes fadeUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
-
 .logo{display:flex;align-items:center;justify-content:center;gap:0.6rem;margin-bottom:1.75rem;}
 .logo-icon{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,var(--blue),var(--blue-dark));display:flex;align-items:center;justify-content:center;font-size:1.2rem;color:#fff;box-shadow:0 0 24px var(--blue-glow);}
 .logo-text{font-size:1.4rem;font-weight:900;color:#fff;letter-spacing:-0.5px;}
 .logo-text span{color:var(--blue);}
-
 .title{text-align:center;margin-bottom:2rem;}
 .title h1{font-size:1.4rem;font-weight:900;color:#fff;margin-bottom:0.3rem;}
 .title p{font-size:0.85rem;color:var(--muted);}
-
 .field{margin-bottom:1.1rem;}
 .field label{display:block;font-size:0.82rem;font-weight:700;color:#94a3b8;margin-bottom:0.45rem;}
 .input-wrap{position:relative;}
@@ -55,7 +51,6 @@ body{
 }
 .input-wrap input:focus{outline:none;border-color:rgba(59,130,246,0.5);box-shadow:0 0 0 3px rgba(59,130,246,0.1);}
 .input-wrap input::placeholder{color:#334155;}
-
 .btn-login{
   width:100%;padding:0.9rem;margin-top:0.5rem;
   background:linear-gradient(135deg,var(--blue),var(--blue-dark));
@@ -68,10 +63,33 @@ body{
 .btn-login:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(59,130,246,0.5);}
 .btn-shine{position:absolute;top:0;left:-100%;width:60%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.15),transparent);transition:left 0.5s;}
 .btn-login:hover .btn-shine{left:150%;}
-
 .footer-link{text-align:center;margin-top:1.5rem;font-size:0.82rem;color:var(--muted);}
 .footer-link a{color:var(--blue);text-decoration:none;font-weight:700;}
 .footer-link a:hover{color:#60a5fa;}
+
+/* ── بيانات الدفع ── */
+.payment-box{margin-top:1.5rem;padding:1rem 1.1rem;background:rgba(37,211,102,0.05);border:1px solid rgba(37,211,102,0.18);border-radius:14px;}
+.payment-box-title{font-size:0.75rem;font-weight:800;color:#86efac;margin-bottom:0.85rem;display:flex;align-items:center;gap:0.4rem;}
+.pay-row{display:flex;align-items:center;gap:0.65rem;margin-bottom:0.65rem;}
+.pay-row:last-child{margin-bottom:0;}
+.pay-icon{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:0.95rem;flex-shrink:0;}
+.pay-icon.vf{background:rgba(239,68,68,0.1);}
+.pay-icon.ib{background:rgba(59,130,246,0.1);}
+.pay-icon.wa{background:rgba(37,211,102,0.1);}
+.pay-label{font-size:0.68rem;color:var(--muted);}
+.pay-val{font-size:0.82rem;font-weight:800;color:#fff;}
+
+/* ── Popup ── */
+.popup-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:999;align-items:center;justify-content:center;padding:1.5rem;}
+.popup-overlay.open{display:flex;}
+.popup{background:#0d1b2e;border:1px solid rgba(59,130,246,0.2);border-radius:22px;padding:2rem;max-width:360px;width:100%;position:relative;animation:fadeUp 0.3s ease;}
+.popup::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;border-radius:22px 22px 0 0;background:linear-gradient(90deg,transparent,rgba(239,68,68,0.5),transparent);}
+.popup-close{position:absolute;top:1rem;left:1rem;background:none;border:none;color:var(--muted);font-size:1.1rem;cursor:pointer;}
+.popup-emoji{text-align:center;font-size:2.5rem;margin-bottom:0.6rem;}
+.popup-title{font-size:1rem;font-weight:900;color:#fff;text-align:center;margin-bottom:0.25rem;}
+.popup-sub{font-size:0.78rem;color:var(--muted);text-align:center;margin-bottom:1.25rem;line-height:1.7;}
+.btn-wa{display:flex;align-items:center;justify-content:center;gap:0.5rem;width:100%;padding:0.8rem;background:linear-gradient(135deg,#25d366,#128c7e);border:none;border-radius:12px;color:#fff;font-family:'Cairo',sans-serif;font-size:0.88rem;font-weight:800;cursor:pointer;text-decoration:none;transition:transform 0.2s;margin-top:0.75rem;}
+.btn-wa:hover{transform:translateY(-2px);}
 </style>
 </head>
 <body>
@@ -114,6 +132,69 @@ body{
   <div class="footer-link">
     ليس لديك حساب؟ <a href="/register">إنشاء حساب جديد</a>
   </div>
+
+  <!-- ── بيانات الدفع دايماً ظاهرة ── -->
+  <div class="payment-box">
+    <div class="payment-box-title">💳 بيانات الاشتراك</div>
+    <div class="pay-row">
+      <div class="pay-icon vf">📱</div>
+      <div>
+        <div class="pay-label">فودافون كاش</div>
+        <div class="pay-val">01009287063</div>
+      </div>
+    </div>
+    <div class="pay-row">
+      <div class="pay-icon ib">💳</div>
+      <div>
+        <div class="pay-label">انستا باي</div>
+        <div class="pay-val">01009287063</div>
+      </div>
+    </div>
+    <div class="pay-row">
+      <div class="pay-icon wa">💬</div>
+      <div>
+        <div class="pay-label">واتساب للتواصل</div>
+        <div class="pay-val">01096538338</div>
+      </div>
+    </div>
+  </div>
 </div>
+
+<!-- ── Popup حساب غير مفعل ── -->
+<div class="popup-overlay" id="popupOverlay">
+  <div class="popup">
+    <button class="popup-close" onclick="closePopup()"><i class="fas fa-times"></i></button>
+    <div class="popup-emoji">⏳</div>
+    <div class="popup-title">حسابك قيد المراجعة</div>
+    <div class="popup-sub">ادفع الاشتراك وابعت إيصال الدفع على واتساب — سيتم تفعيل حسابك خلال دقائق ✅</div>
+    <div class="payment-box" style="margin-top:0">
+      <div class="pay-row">
+        <div class="pay-icon vf">📱</div>
+        <div><div class="pay-label">فودافون كاش</div><div class="pay-val">01009287063</div></div>
+      </div>
+      <div class="pay-row">
+        <div class="pay-icon ib">💳</div>
+        <div><div class="pay-label">انستا باي</div><div class="pay-val">01009287063</div></div>
+      </div>
+    </div>
+    <a href="https://wa.me/201096538338" target="_blank" class="btn-wa">
+      <i class="fas fa-paper-plane"></i> ابعت الإيصال على واتساب
+    </a>
+  </div>
+</div>
+
+<script>
+const params = new URLSearchParams(window.location.search);
+if (params.get('inactive') === '1') {
+  document.getElementById('popupOverlay').classList.add('open');
+}
+function closePopup() {
+  document.getElementById('popupOverlay').classList.remove('open');
+}
+document.getElementById('popupOverlay').addEventListener('click', function(e) {
+  if (e.target === this) closePopup();
+});
+</script>
 </body>
 </html>
+
