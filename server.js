@@ -204,6 +204,11 @@ app.get('/dashboard', isAuthenticated, async (req, res) => {
             }
         }
 
+        // جيب الباقة
+        const userPlanRes = await db.query("SELECT plan FROM users WHERE id = $1", [userId]);
+        const userPlan = userPlanRes.rows[0]?.plan || 'starter';
+        const maxBots  = userPlan === 'pro' ? 2 : 1;
+
         const botsWithStats = bots.map(bot => ({
             ...bot,
             connected: isEngineRunning(bot.id),
@@ -214,8 +219,9 @@ app.get('/dashboard', isAuthenticated, async (req, res) => {
 
         res.render('dashboard', {
             bots: botsWithStats,
-            canAddBot: bots.length < 2,
-            userEmail: req.session.user.email
+            canAddBot: bots.length < maxBots,
+            userEmail: req.session.user.email,
+            userPlan
         });
 
     } catch (err) {
@@ -230,9 +236,14 @@ app.get('/dashboard', isAuthenticated, async (req, res) => {
 app.post('/add-bot', isAuthenticated, async (req, res) => {
     const userId = req.session.user.id;
     try {
+        // تحقق من الباقة
+        const userRes = await db.query("SELECT plan FROM users WHERE id = $1", [userId]);
+        const userPlan = userRes.rows[0]?.plan || 'starter';
+        const maxBots = userPlan === 'pro' ? 2 : 1;
+
         const count = await db.query("SELECT COUNT(*) FROM bots WHERE user_id = $1", [userId]);
-        if (parseInt(count.rows[0].count) >= 2) {
-            return res.status(403).send("❌ وصلت للحد الأقصى (بوتين).");
+        if (parseInt(count.rows[0].count) >= maxBots) {
+            return res.status(403).send(`❌ وصلت للحد الأقصى (${maxBots === 1 ? 'بوت واحد' : 'بوتين'}) في باقتك الحالية.`);
         }
         const { bot_name } = req.body;
         const result = await db.query(
@@ -303,7 +314,7 @@ app.get('/admin-panel', isAdmin, async (req, res) => {
 app.get("/admin/user-bots/:userId", isAdmin, async (req, res) => {
     try {
         const result = await db.query(
-            `SELECT b.id, b.client_name, b.client_id, b.is_active
+            `SELECT b.id, b.client_name, b.client_id, b.is_active, b.expires_at
              FROM bots b WHERE b.user_id = $1 ORDER BY b.id ASC`,
             [req.params.userId]
         );
@@ -326,12 +337,56 @@ app.post("/admin/delete-bot", isAdmin, async (req, res) => {
     }
 });
 
+// ─────────────────────────────────────────────
+// تفعيل العميل مع الباقة ← الجديد
+// ─────────────────────────────────────────────
 app.post('/activate-client', isAdmin, async (req, res) => {
     try {
-        await db.query("UPDATE users SET is_active = true WHERE id = $1", [req.body.id]);
+        const { id, plan } = req.body;
+        const selectedPlan = plan || 'starter';
+
+        // تفعيل المستخدم وتحديد الباقة
+        await db.query(
+            "UPDATE users SET is_active = true, plan = $1 WHERE id = $2",
+            [selectedPlan, id]
+        );
+
+        // تحديد تاريخ انتهاء الباقة لكل بوتاته (شهر من دلوقتي)
+        await db.query(
+            "UPDATE bots SET expires_at = NOW() + INTERVAL '30 days' WHERE user_id = $1",
+            [id]
+        );
+
         res.redirect('/admin-panel');
     } catch (err) {
+        console.error(err);
         res.status(500).send("خطأ أثناء تفعيل الحساب.");
+    }
+});
+
+// ─────────────────────────────────────────────
+// تجديد اشتراك عميل ← الجديد
+// ─────────────────────────────────────────────
+app.post('/renew-client', isAdmin, async (req, res) => {
+    try {
+        const { id, plan } = req.body;
+        const selectedPlan = plan || 'starter';
+
+        await db.query(
+            "UPDATE users SET plan = $1 WHERE id = $2",
+            [selectedPlan, id]
+        );
+
+        // تجديد شهر من دلوقتي
+        await db.query(
+            "UPDATE bots SET expires_at = NOW() + INTERVAL '30 days' WHERE user_id = $1",
+            [id]
+        );
+
+        res.redirect('/admin-panel');
+    } catch (err) {
+        console.error(err);
+        res.status(500).send("خطأ أثناء تجديد الاشتراك.");
     }
 });
 
@@ -374,7 +429,6 @@ app.get('/api/bots-status', isAuthenticated, async (req, res) => {
 app.listen(PORT, '0.0.0.0', async () => {
     console.log(`🚀 النظام يعمل على المنفذ ${PORT}`);
     try {
-        // شغّل كل البوتات النشطة — QR هيظهر تلقائي للمستخدمين
         const botsRes = await db.query(
             "SELECT * FROM bots WHERE is_active = true"
         );
