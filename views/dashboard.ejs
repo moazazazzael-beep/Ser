@@ -6,6 +6,7 @@
     <title>NexaBot | لوحة التحكم</title>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
     <style>
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
         :root {
@@ -40,7 +41,7 @@
         .btn-logout:hover { background: rgba(239,68,68,.18); color: #fff; }
 
         /* ── SUBSCRIPTION BANNER ── */
-        .sub-banner { border-radius: 16px; padding: 1rem 1.25rem; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 1rem; animation: fadeUp .5s .05s ease both; }
+        .sub-banner { border-radius: 16px; padding: 1rem 1.25rem; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 1rem; animation: fadeUp .5s .05s ease both; position: relative; }
         .sub-banner.ok { background: rgba(34,197,94,.06); border: 1px solid rgba(34,197,94,.2); }
         .sub-banner.warn { background: rgba(245,158,11,.07); border: 1px solid rgba(245,158,11,.25); }
         .sub-banner.expired { background: rgba(239,68,68,.07); border: 1px solid rgba(239,68,68,.25); }
@@ -48,6 +49,11 @@
         .sub-text { flex: 1; }
         .sub-text strong { display: block; font-size: .88rem; font-weight: 800; color: #fff; margin-bottom: .1rem; }
         .sub-text span { font-size: .75rem; color: var(--muted); }
+        .sub-actions { display: flex; align-items: center; gap: .5rem; flex-shrink: 0; }
+        .btn-renew { display: flex; align-items: center; gap: .4rem; padding: .4rem .9rem; border-radius: 10px; background: #25d366; color: #fff; font-family: 'Cairo',sans-serif; font-size: .75rem; font-weight: 700; text-decoration: none; transition: all .2s; white-space: nowrap; }
+        .btn-renew:hover { background: #1ebe5d; transform: translateY(-1px); }
+        .btn-banner-close { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--border); background: rgba(255,255,255,.04); color: var(--muted); font-size: .7rem; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all .2s; flex-shrink: 0; }
+        .btn-banner-close:hover { background: rgba(255,255,255,.1); color: #fff; }
 
         /* ── GLOBAL STATS ── */
         .global-stats { display: grid; grid-template-columns: repeat(4,1fr); gap: .75rem; margin-bottom: 1.75rem; animation: fadeUp .5s .1s ease both; }
@@ -119,8 +125,18 @@
         .btn-shine { position: absolute; top: 0; left: -100%; width: 60%; height: 100%; background: linear-gradient(90deg,transparent,rgba(255,255,255,.15),transparent); transition: left .5s; }
         .btn-save:hover .btn-shine { left: 150%; }
 
+        /* CHART */
+        .chart-wrap { background: rgba(255,255,255,.02); border: 1px solid var(--border); border-radius: 16px; padding: 1.1rem 1.1rem .75rem; margin-bottom: 1.25rem; }
+        .chart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: .85rem; }
+        .chart-title { font-size: .82rem; font-weight: 800; color: #fff; display: flex; align-items: center; gap: .4rem; }
+        .chart-loading { text-align: center; padding: 2rem; color: var(--muted); font-size: .78rem; }
+        .chart-canvas-wrap { position: relative; height: 130px; }
+
         /* MESSAGES */
         .section-title { font-size: .88rem; font-weight: 800; color: #fff; margin-bottom: 1rem; display: flex; align-items: center; gap: .5rem; }
+        .msg-filters { display: flex; gap: .4rem; margin-bottom: .85rem; flex-wrap: wrap; }
+        .msg-filter-btn { padding: .28rem .75rem; border-radius: 20px; border: 1px solid var(--border); background: transparent; color: var(--muted); font-family: 'Cairo',sans-serif; font-size: .7rem; font-weight: 700; cursor: pointer; transition: all .2s; }
+        .msg-filter-btn.active { background: rgba(59,130,246,.15); border-color: rgba(59,130,246,.4); color: #93c5fd; }
         .msg-list { display: flex; flex-direction: column; gap: .6rem; max-height: 380px; overflow-y: auto; padding-left: .25rem; }
         .msg-list::-webkit-scrollbar { width: 3px; }
         .msg-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
@@ -145,6 +161,12 @@
         .btn-add:hover { transform: translateY(-2px); }
         .limit-note { font-size: .7rem; color: var(--muted); margin-top: .65rem; }
 
+        /* TOAST */
+        .toast { position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%) translateY(80px); background: #1e293b; border: 1px solid var(--border); border-radius: 12px; padding: .65rem 1.25rem; font-size: .8rem; color: #fff; font-weight: 700; z-index: 9999; transition: transform .3s ease; box-shadow: 0 8px 32px rgba(0,0,0,.4); display: flex; align-items: center; gap: .5rem; }
+        .toast.show { transform: translateX(-50%) translateY(0); }
+        .toast.success { border-color: rgba(34,197,94,.3); }
+        .toast.error { border-color: rgba(239,68,68,.3); }
+
         @media(max-width:600px) {
             .global-stats { grid-template-columns: repeat(2,1fr); }
             .bot-stats { grid-template-columns: repeat(2,1fr); }
@@ -152,6 +174,7 @@
             .bot-body { padding: 1.1rem; }
             .add-bot-form { flex-direction: column; }
             .header-actions { gap: .4rem; }
+            .sub-actions { flex-direction: column; gap: .3rem; }
         }
     </style>
 </head>
@@ -159,6 +182,7 @@
 <div class="bg-grid"></div>
 <div class="bg-blob bg-blob-1"></div>
 <div class="bg-blob bg-blob-2"></div>
+<div class="toast" id="toast"></div>
 
 <div class="wrapper">
 
@@ -186,28 +210,40 @@
         const expires = userExpires ? new Date(userExpires) : null;
         const daysLeft = expires ? Math.ceil((expires - now) / (1000*60*60*24)) : null;
         let bannerClass = 'ok', bannerIcon = '✅', bannerTitle = '', bannerSub = '';
+        let showRenew = false;
         if (!expires) {
             bannerClass = 'warn'; bannerIcon = '⚠️';
             bannerTitle = 'اشتراكك غير محدد';
             bannerSub = 'تواصل مع الدعم لتفعيل باقتك';
+            showRenew = true;
         } else if (daysLeft <= 0) {
             bannerClass = 'expired'; bannerIcon = '🔴';
             bannerTitle = 'انتهى اشتراكك!';
             bannerSub = 'تواصل معنا الآن لتجديد الاشتراك وإعادة تفعيل البوت';
+            showRenew = true;
         } else if (daysLeft <= 5) {
             bannerClass = 'warn'; bannerIcon = '⚠️';
             bannerTitle = `تبقى ${daysLeft} أيام على انتهاء اشتراكك`;
             bannerSub = 'تواصل معنا مبكراً لتجديد الاشتراك';
+            showRenew = true;
         } else {
             bannerTitle = `اشتراكك نشط — ينتهي في ${expires.toLocaleDateString('ar-EG')}`;
             bannerSub = `${daysLeft} يوم متبقي`;
         }
     %>
-    <div class="sub-banner <%= bannerClass %>">
+    <div class="sub-banner <%= bannerClass %>" id="subBanner">
         <div class="sub-icon"><%= bannerIcon %></div>
         <div class="sub-text">
             <strong><%= bannerTitle %></strong>
             <span><%= bannerSub %></span>
+        </div>
+        <div class="sub-actions">
+            <% if (showRenew) { %>
+            <a href="https://wa.me/201096538338?text=مرحباً،%20أريد%20تجديد%20اشتراكي%20في%20NexaBot" target="_blank" class="btn-renew">
+                <i class="fab fa-whatsapp"></i> تجديد الآن
+            </a>
+            <% } %>
+            <button class="btn-banner-close" onclick="closeBanner()" title="إغلاق">✕</button>
         </div>
     </div>
 
@@ -216,7 +252,7 @@
         const totalMsgs    = bots.reduce((a,b) => a + (b.stats?.total || 0), 0);
         const todayMsgs    = bots.reduce((a,b) => a + (b.stats?.today || 0), 0);
         const totalContacts= bots.reduce((a,b) => a + (b.stats?.contacts || 0), 0);
-        const activeBots   = bots.filter(b => b.connected).length;
+        const activeBotsCount = bots.filter(b => b.connected).length;
     %>
     <div class="global-stats">
         <div class="g-stat">
@@ -236,7 +272,7 @@
         </div>
         <div class="g-stat">
             <div class="g-stat-icon">🤖</div>
-            <div class="g-stat-num"><%= activeBots %>/<%= bots.length %></div>
+            <div class="g-stat-num"><%= activeBotsCount %>/<%= bots.length %></div>
             <div class="g-stat-label">بوتات متصلة</div>
         </div>
     </div>
@@ -326,6 +362,19 @@
             </div>
             <% } %>
 
+            <!-- Chart رسائل آخر 7 أيام -->
+            <div class="chart-wrap">
+                <div class="chart-header">
+                    <div class="chart-title"><i class="fas fa-chart-line" style="color:var(--blue)"></i> رسائل آخر 7 أيام</div>
+                </div>
+                <div class="chart-canvas-wrap">
+                    <div class="chart-loading" id="chart-loading-<%= bot.id %>">
+                        <i class="fas fa-circle-notch fa-spin" style="color:var(--blue)"></i>
+                    </div>
+                    <canvas id="chart-<%= bot.id %>" style="display:none;"></canvas>
+                </div>
+            </div>
+
             <!-- Settings -->
             <div class="divider">⚙️ إعدادات البوت</div>
             <form action="/update-bot-settings" method="POST">
@@ -353,10 +402,16 @@
                     <i class="fas fa-comments" style="color:var(--blue)"></i>
                     آخر المحادثات
                 </div>
-                <div class="msg-list">
+                <div class="msg-filters">
+                    <button class="msg-filter-btn active" onclick="filterMsgs(this, 'all', <%= bot.id %>)">الكل</button>
+                    <button class="msg-filter-btn" onclick="filterMsgs(this, 'today', <%= bot.id %>)">اليوم</button>
+                    <button class="msg-filter-btn" onclick="filterMsgs(this, 'week', <%= bot.id %>)">هذا الأسبوع</button>
+                </div>
+                <div class="msg-list" id="msglist-<%= bot.id %>">
                     <% if (bot.messages && bot.messages.length > 0) { %>
                         <% bot.messages.forEach(m => { %>
-                        <div class="msg-item">
+                        <div class="msg-item"
+                             data-ts="<%= new Date(m.created_at).getTime() %>">
                             <div class="msg-meta">
                                 <span>📱 <%= m.sender.replace('@s.whatsapp.net','') %></span>
                                 <span class="msg-time"><%= new Date(m.created_at).toLocaleString('ar-EG') %></span>
@@ -398,7 +453,87 @@
 </div>
 
 <script>
-// Auto-refresh QR & status every 15s
+// ── TOAST ──
+function showToast(msg, type='success') {
+    const t = document.getElementById('toast');
+    t.textContent = (type === 'success' ? '✅ ' : '❌ ') + msg;
+    t.className = 'toast show ' + type;
+    setTimeout(() => { t.className = 'toast'; }, 3000);
+}
+
+// ── BANNER CLOSE ──
+function closeBanner() {
+    const b = document.getElementById('subBanner');
+    if (b) { b.style.display = 'none'; sessionStorage.setItem('bannerClosed','1'); }
+}
+if (sessionStorage.getItem('bannerClosed') === '1') {
+    const b = document.getElementById('subBanner');
+    if (b) b.style.display = 'none';
+}
+
+// ── MSG FILTER ──
+function filterMsgs(btn, range, botId) {
+    btn.closest('.msg-filters').querySelectorAll('.msg-filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const now = Date.now();
+    const cutoffs = { all: 0, today: now - 86400000, week: now - 604800000 };
+    const cut = cutoffs[range] || 0;
+    document.querySelectorAll(`#msglist-${botId} .msg-item`).forEach(item => {
+        const ts = parseInt(item.dataset.ts || 0);
+        item.style.display = (ts >= cut) ? '' : 'none';
+    });
+}
+
+// ── CHARTS ──
+async function loadChart(botId) {
+    try {
+        const res  = await fetch(`/api/messages-chart/${botId}`);
+        const data = await res.json();
+        document.getElementById(`chart-loading-${botId}`).style.display = 'none';
+        const canvas = document.getElementById(`chart-${botId}`);
+        canvas.style.display = 'block';
+        new Chart(canvas, {
+            type: 'line',
+            data: {
+                labels: data.map(d => d.day),
+                datasets: [{
+                    data: data.map(d => d.count),
+                    borderColor: '#3b82f6',
+                    backgroundColor: 'rgba(59,130,246,0.08)',
+                    borderWidth: 2,
+                    pointBackgroundColor: '#3b82f6',
+                    pointRadius: 3,
+                    tension: 0.4,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false }, tooltip: {
+                    callbacks: { label: ctx => ` ${ctx.parsed.y} رسالة` },
+                    backgroundColor: '#0d1b2e', borderColor: 'rgba(59,130,246,.3)',
+                    borderWidth: 1, titleColor: '#93c5fd', bodyColor: '#e2e8f0',
+                    padding: 8, displayColors: false
+                }},
+                scales: {
+                    x: { grid: { color: 'rgba(59,130,246,0.06)' }, ticks: { color: '#64748b', font: { family: 'Cairo', size: 10 } } },
+                    y: { grid: { color: 'rgba(59,130,246,0.06)' }, ticks: { color: '#64748b', font: { family: 'Cairo', size: 10 }, stepSize: 1 }, beginAtZero: true }
+                }
+            }
+        });
+    } catch(e) {
+        const el = document.getElementById(`chart-loading-${botId}`);
+        if (el) el.innerHTML = '<span style="color:#64748b;font-size:.72rem">لا توجد بيانات كافية بعد</span>';
+    }
+}
+
+// تحميل الـ charts لكل البوتات
+<% bots.forEach(bot => { %>
+loadChart(<%= bot.id %>);
+<% }) %>
+
+// ── AUTO-REFRESH STATUS & QR every 15s ──
 setInterval(async () => {
     try {
         const res  = await fetch('/api/bots-status');
@@ -418,9 +553,9 @@ setInterval(async () => {
                 if (statusBar) {
                     statusBar.style.display = '';
                     statusBar.className = 'status-bar ' + (bot.connected ? 'connected' : 'disconnected');
-                    const dot  = statusBar.querySelector('.pulse-dot');
-                    const txt  = statusBar.querySelector('.status-text');
-                    if (dot) { dot.className = 'pulse-dot ' + (bot.connected ? 'on' : 'off'); }
+                    const dot = statusBar.querySelector('.pulse-dot');
+                    const txt = statusBar.querySelector('.status-text');
+                    if (dot) dot.className = 'pulse-dot ' + (bot.connected ? 'on' : 'off');
                     if (txt) {
                         txt.className = 'status-text ' + (bot.connected ? 'on' : 'off');
                         txt.textContent = bot.connected ? '✅ البوت متصل ويعمل بنجاح' : '❌ البوت غير متصل — امسح QR لإعادة الربط';
