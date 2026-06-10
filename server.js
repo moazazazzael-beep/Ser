@@ -430,6 +430,38 @@ app.get('/api/bots-status', isAuthenticated, async (req, res) => {
 });
 
 // ─────────────────────────────────────────────
+// API: رسائل آخر 7 أيام (للـ Chart)
+// ─────────────────────────────────────────────
+app.get('/api/messages-chart/:botId', isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const userId = req.session.user.id;
+    try {
+        // تحقق إن البوت ده فعلاً بتاع المستخدم ده
+        const check = await db.query(
+            "SELECT id FROM bots WHERE id = $1 AND user_id = $2",
+            [parseInt(botId), userId]
+        );
+        if (!check.rows[0]) return res.status(403).json({ error: 'غير مصرح' });
+
+        const result = await db.query(`
+            SELECT
+                TO_CHAR(created_at::date, 'DD/MM') AS day,
+                COUNT(*)::int AS count
+            FROM messages
+            WHERE client_id = $1
+              AND created_at >= NOW() - INTERVAL '7 days'
+            GROUP BY created_at::date
+            ORDER BY created_at::date ASC
+        `, [String(botId)]);
+
+        res.json(result.rows);
+    } catch (err) {
+        console.error("خطأ في جلب بيانات الرسم البياني:", err);
+        res.json([]);
+    }
+});
+
+// ─────────────────────────────────────────────
 // تشغيل السيرفر — بدون auth_sessions
 // ─────────────────────────────────────────────
 app.listen(PORT, '0.0.0.0', async () => {
