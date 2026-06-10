@@ -62,10 +62,10 @@ async function isAdmin(req, res, next) {
             [req.session.user.id]
         );
         if (result.rows[0]?.is_admin) next();
-        else res.status(403).send("🚫 عذراً، هذه الصفحة للمدراء فقط.");
+        else res.status(403).render('error', { message: 'عذراً، هذه الصفحة للمدراء فقط.' });
     } catch (e) {
         console.error(e);
-        res.status(500).send("خطأ داخلي في الخادم.");
+        res.status(500).render('error', { message: 'خطأ داخلي في الخادم.' });
     }
 }
 
@@ -82,7 +82,7 @@ app.get('/register', (req, res) => res.render('register'));
 app.post('/register', registerLimiter, async (req, res) => {
     const { email, password } = req.body;
     if (!email || !password || password.length < 6) {
-        return res.send("⚠️ البريد الإلكتروني أو كلمة المرور غير صحيحة (6 أحرف على الأقل).");
+        return res.status(400).render('error', { message: 'البريد الإلكتروني أو كلمة المرور غير صحيحة (6 أحرف على الأقل).' });
     }
     try {
         const hash = await bcrypt.hash(password, 10);
@@ -93,7 +93,7 @@ app.post('/register', registerLimiter, async (req, res) => {
         res.redirect('/login');
     } catch (err) {
         console.error(err);
-        res.send("⚠️ خطأ: المستخدم موجود بالفعل أو بيانات ناقصة.");
+        res.status(400).render('error', { message: 'البريد الإلكتروني مستخدم بالفعل أو بيانات ناقصة.' });
     }
 });
 
@@ -107,7 +107,7 @@ app.post('/login', loginLimiter, async (req, res) => {
         const user = result.rows[0];
 
         if (!user || !await bcrypt.compare(password, user.password)) {
-            return res.send("❌ بيانات الدخول غير صحيحة.");
+            return res.status(401).render('error', { message: 'البريد الإلكتروني أو كلمة المرور غير صحيحة.' });
         }
 
         if (!user.is_active) {
@@ -134,7 +134,7 @@ app.post('/login', loginLimiter, async (req, res) => {
 
     } catch (err) {
         console.error(err);
-        res.status(500).send("خطأ في الاتصال بقاعدة البيانات.");
+        res.status(500).render('error', { message: 'خطأ في الاتصال بقاعدة البيانات، حاول مرة أخرى.' });
     }
 });
 
@@ -232,7 +232,7 @@ app.get('/dashboard', isAuthenticated, async (req, res) => {
 
     } catch (err) {
         console.error(err);
-        res.status(500).send("حدث خطأ أثناء تحميل لوحة التحكم.");
+        res.status(500).render('error', { message: 'حدث خطأ أثناء تحميل لوحة التحكم.' });
     }
 });
 
@@ -249,7 +249,7 @@ app.post('/add-bot', isAuthenticated, async (req, res) => {
 
         const count = await db.query("SELECT COUNT(*) FROM bots WHERE user_id = $1", [userId]);
         if (parseInt(count.rows[0].count) >= maxBots) {
-            return res.status(403).send(`❌ وصلت للحد الأقصى (${maxBots === 1 ? 'بوت واحد' : 'بوتين'}) في باقتك الحالية.`);
+            return res.status(403).render('error', { message: `وصلت للحد الأقصى (${maxBots === 1 ? 'بوت واحد' : 'بوتين'}) في باقتك الحالية. تواصل معنا للترقية.` });
         }
         const { bot_name } = req.body;
         const result = await db.query(
@@ -261,7 +261,7 @@ app.post('/add-bot', isAuthenticated, async (req, res) => {
         res.redirect('/dashboard');
     } catch (err) {
         console.error(err);
-        res.status(500).send("خطأ أثناء إضافة البوت.");
+        res.status(500).render('error', { message: 'خطأ أثناء إضافة البوت، حاول مرة أخرى.' });
     }
 });
 
@@ -276,7 +276,7 @@ app.post('/delete-bot', isAuthenticated, async (req, res) => {
             "SELECT id FROM bots WHERE id = $1 AND user_id = $2",
             [botId, userId]
         );
-        if (!check.rows[0]) return res.status(403).send("🚫 غير مصرح.");
+        if (!check.rows[0]) return res.status(403).render('error', { message: 'غير مصرح بحذف هذا البوت.' });
 
         stopEngine(botId);
         await db.query("DELETE FROM messages WHERE client_id = $1", [String(botId)]);
@@ -285,7 +285,7 @@ app.post('/delete-bot', isAuthenticated, async (req, res) => {
         res.redirect('/dashboard');
     } catch (err) {
         console.error(err);
-        res.status(500).send("خطأ أثناء حذف البوت.");
+        res.status(500).render('error', { message: 'خطأ أثناء حذف البوت، حاول مرة أخرى.' });
     }
 });
 
@@ -302,7 +302,8 @@ app.post('/update-bot-settings', isAuthenticated, async (req, res) => {
         );
         res.redirect('/dashboard');
     } catch (err) {
-        res.status(500).send("خطأ في حفظ الإعدادات.");
+        console.error(err);
+        res.status(500).render('error', { message: 'خطأ في حفظ إعدادات البوت، حاول مرة أخرى.' });
     }
 });
 
@@ -313,7 +314,8 @@ app.get('/admin-panel', isAdmin, async (req, res) => {
     try {
         res.render('admin_view', { users: await admin.getAllUsers() });
     } catch (err) {
-        res.status(500).send("خطأ في جلب بيانات المستخدمين.");
+        console.error(err);
+        res.status(500).render('error', { message: 'خطأ في جلب بيانات المستخدمين.' });
     }
 });
 
@@ -366,7 +368,7 @@ app.post('/activate-client', isAdmin, async (req, res) => {
         res.redirect('/admin-panel');
     } catch (err) {
         console.error(err);
-        res.status(500).send("خطأ أثناء تفعيل الحساب.");
+        res.status(500).render('error', { message: 'خطأ أثناء تفعيل الحساب، حاول مرة أخرى.' });
     }
 });
 
@@ -392,7 +394,7 @@ app.post('/renew-client', isAdmin, async (req, res) => {
         res.redirect('/admin-panel');
     } catch (err) {
         console.error(err);
-        res.status(500).send("خطأ أثناء تجديد الاشتراك.");
+        res.status(500).render('error', { message: 'خطأ أثناء تجديد الاشتراك، حاول مرة أخرى.' });
     }
 });
 
@@ -404,7 +406,8 @@ app.post('/delete-client', isAdmin, async (req, res) => {
         await admin.deleteUser(userId);
         res.redirect('/admin-panel');
     } catch (err) {
-        res.status(500).send("خطأ أثناء حذف الحساب.");
+        console.error(err);
+        res.status(500).render('error', { message: 'خطأ أثناء حذف الحساب، حاول مرة أخرى.' });
     }
 });
 
@@ -459,6 +462,14 @@ app.get('/api/messages-chart/:botId', isAuthenticated, async (req, res) => {
         console.error("خطأ في جلب بيانات الرسم البياني:", err);
         res.json([]);
     }
+});
+
+// ─────────────────────────────────────────────
+// Global Error Handler
+// ─────────────────────────────────────────────
+app.use((err, req, res, next) => {
+    console.error('خطأ غير متوقع:', err);
+    res.status(500).render('error', { message: 'حدث خطأ غير متوقع، حاول مرة أخرى أو تواصل مع الدعم.' });
 });
 
 // ─────────────────────────────────────────────
