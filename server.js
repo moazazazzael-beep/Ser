@@ -73,6 +73,34 @@ async function isAdmin(req, res, next) {
 // صفحات عامة
 // ─────────────────────────────────────────────
 app.get('/', (req, res) => res.render('index'));
+
+// ─────────────────────────────────────────────
+// Sitemap & Robots
+// ─────────────────────────────────────────────
+app.get('/sitemap.xml', (req, res) => {
+    const base = 'https://nexabot.store';
+    const pages = ['/', '/login', '/register'];
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${pages.map(p => `  <url>
+    <loc>${base}${p}</loc>
+    <changefreq>${p === '/' ? 'weekly' : 'monthly'}</changefreq>
+    <priority>${p === '/' ? '1.0' : '0.6'}</priority>
+  </url>`).join('\n')}
+</urlset>`;
+    res.header('Content-Type', 'application/xml');
+    res.send(xml);
+});
+
+app.get('/robots.txt', (req, res) => {
+    res.header('Content-Type', 'text/plain');
+    res.send(`User-agent: *
+Allow: /
+Disallow: /dashboard
+Disallow: /admin-panel
+Disallow: /api/
+Sitemap: https://nexabot.store/sitemap.xml`);
+});
 app.get('/login', (req, res) => res.render('login'));
 app.get('/register', (req, res) => res.render('register'));
 
