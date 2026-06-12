@@ -107,12 +107,20 @@ async function saveToMemory(botId, customerJid, role, content) {
 }
 
 // ─────────────────────────────────────────────
-// AI
+// AI — 4 Groq Keys Fallback
 // ─────────────────────────────────────────────
-async function getAIResponse(userMessage, systemPrompt, sheetData, history) {
-    const apiKey = process.env.GROQ_API_KEY;
-    if (!apiKey) { console.error("❌ GROQ_API_KEY غير موجود!"); return null; }
+async function callGroq(messages, apiKey, keyNumber) {
+    const response = await axios.post('https://api.groq.com/openai/v1/chat/completions', {
+        model: "llama-3.3-70b-versatile",
+        messages
+    }, {
+        headers: { 'Authorization': `Bearer ${apiKey}` },
+        timeout: 15000
+    });
+    return response.data.choices[0].message.content;
+}
 
+async function getAIResponse(userMessage, systemPrompt, sheetData, history) {
     const sheetText = formatSheetForAI(sheetData);
     let fullPrompt  = systemPrompt;
     if (sheetText) {
@@ -125,19 +133,33 @@ async function getAIResponse(userMessage, systemPrompt, sheetData, history) {
         { role: "user", content: userMessage }
     ];
 
-    try {
-        const response = await axios.post('https://api.groq.com/openai/v1/chat/completions', {
-            model: "llama-3.3-70b-versatile",
-            messages
-        }, {
-            headers: { 'Authorization': `Bearer ${apiKey}` },
-            timeout: 15000
-        });
-        return response.data.choices[0].message.content;
-    } catch (e) {
-        console.error("خطأ في الاتصال بـ Groq:", e.message);
+    // 4 Groq API keys — لو الأول خلص يروح للتاني
+    const groqKeys = [
+        process.env.GROQ_API_KEY_1,
+        process.env.GROQ_API_KEY_2,
+        process.env.GROQ_API_KEY_3,
+        process.env.GROQ_API_KEY_4,
+    ].filter(Boolean);
+
+    if (groqKeys.length === 0) {
+        console.error("❌ مفيش Groq API keys!");
         return null;
     }
+
+    for (let i = 0; i < groqKeys.length; i++) {
+        try {
+            const reply = await callGroq(messages, groqKeys[i], i + 1);
+            if (reply) {
+                if (i > 0) console.log(`✅ استخدم Groq Key ${i + 1} كـ fallback`);
+                return reply;
+            }
+        } catch (e) {
+            console.warn(`⚠️ Groq Key ${i + 1} فشل: ${e.message}`);
+        }
+    }
+
+    console.error("❌ كل الـ Groq keys خلصت أو فشلت");
+    return null;
 }
 
 async function saveMessage(botId, sender, message, reply) {
@@ -196,13 +218,11 @@ async function startEngine(bot) {
             delete activeBots[botId];
 
             if (loggedOut) {
-                // تسجيل خروج حقيقي — امسح الملفات وعرض QR جديد
                 console.log(`❌ تم تسجيل خروج البوت ${botId} — QR جديد`);
                 try { fs.rmSync(authPath, { recursive: true, force: true }); } catch (e) {}
                 if (global.qrCodes) delete global.qrCodes[botId];
                 setTimeout(() => startEngine(bot), 2000);
             } else {
-                // انقطاع عادي — أعد الاتصال بنفس الجلسة
                 console.log(`⚠️ انقطاع البوت ${botId} — إعادة اتصال...`);
                 setTimeout(() => startEngine(bot), 5000);
             }
