@@ -10,6 +10,181 @@ const sheetCache = {};
 const CACHE_TTL = 5 * 60 * 1000;
 
 // ─────────────────────────────────────────────
+// Rate Limiting — حد أقصى رسائل لكل عميل ولكل بوت
+// ─────────────────────────────────────────────
+const RATE_LIMIT_MAX_MESSAGES = 15;       // أقصى عدد رسائل
+const RATE_LIMIT_WINDOW_MS    = 60 * 1000; // خلال دقيقة واحدة
+const rateLimitMap = {}; // key: `${botId}_${jid}` -> [timestamps]
+
+function isRateLimited(botId, jid) {
+    const key = `${botId}_${jid}`;
+    const now = Date.now();
+    const timestamps = (rateLimitMap[key] || []).filter(t => now - t < RATE_LIMIT_WINDOW_MS);
+    timestamps.push(now);
+    rateLimitMap[key] = timestamps;
+    return timestamps.length > RATE_LIMIT_MAX_MESSAGES;
+}
+
+// تنظيف دوري للماب عشان ما يكبرش في الميموري
+setInterval(() => {
+    const now = Date.now();
+    for (const key in rateLimitMap) {
+        rateLimitMap[key] = rateLimitMap[key].filter(t => now - t < RATE_LIMIT_WINDOW_MS);
+        if (rateLimitMap[key].length === 0) delete rateLimitMap[key];
+    }
+}, 5 * 60 * 1000);
+
+// ─────────────────────────────────────────────
+// Booking Intent Detection — كشف نية الحجز/الطلب
+// ─────────────────────────────────────────────
+const BOOKING_KEYWORDS = [
+    'احجز', 'عايز احجز', 'عاوز احجز', 'حجز', 'أحجز',
+    'اطلب', 'عايز اطلب', 'عاوز اطلب', 'أطلب',
+    'عايز اشتري', 'عاوز اشتري', 'هاخد', 'هطلب',
+    'ابعتلي الطلب', 'اكد الطلب', 'موافق احجز'
+];
+
+function detectBookingIntent(text) {
+    if (!text) return false;
+    const normalized = text.trim().toLowerCase();
+    return BOOKING_KEYWORDS.some(k => normalized.includes(k));
+}
+
+async function notifyOwner(sock, botId, customerJid, customerText) {
+    try {
+        const res = await db.query(
+            "SELECT owner_phone, client_name FROM bots WHERE id = $1",
+            [botId]
+        );
+        const ownerPhone = res.rows[0]?.owner_phone;
+        if (!ownerPhone) return; // مفيش رقم صاحب بوت متسجل، تجاهل بهدوء
+
+        const ownerJid = ownerPhone.replace(/\D/g, '') + '@s.whatsapp.net';
+        const customerNumber = customerJid.split('@')[0];
+        const botName = res.rows[0]?.client_name || 'البوت';
+
+        const alertText =
+            `🔔 *طلب حجز جديد!*\n\n` +
+            `🤖 البوت: ${botName}\n` +
+            `📱 رقم العميل: ${customerNumber}\n` +
+            `💬 الرسالة: ${customerText}\n\n` +
+            `_تواصل مع العميل مباشرة لتأكيد التفاصيل._`;
+
+        await sock.sendMessage(ownerJid, { text: alertText });
+    } catch (e) {
+        console.error("خطأ في إرسال تنبيه صاحب البوت:", e.message);
+    }
+}
+
+// ─────────────────────────────────────────────
+// Customer Leads Tracking — تتبع حالة كل عميل
+// ─────────────────────────────────────────────
+async function upsertLead(botId, customerJid, booked) {
+    try {
+        await db.query(`
+            INSERT INTO customer_leads (bot_id, customer_jid, last_message_at, booked, follow_up_sent)
+            VALUES ($1, $2, NOW(), $3, false)
+            ON CONFLICT (bot_id, customer_jid)
+            DO UPDATE SET
+                last_message_at = NOW(),
+                booked = customer_leads.booked OR $3,
+                follow_up_sent = CASE WHEN (customer_leads.booked OR $3) THEN customer_leads.follow_up_sent ELSE false END
+        `, [botId, customerJid, booked]);
+    } catch (e) {
+        console.error("خطأ في تحديث حالة العميل:", e.message);
+    }
+}
+
+// ─────────────────────────────────────────────
+// Follow-up تلقائي — للعملاء المترددين اللي ماحجزوش
+// ─────────────────────────────────────────────
+const FOLLOW_UP_AFTER_HOURS = 3;      // ابعت متابعة بعد 3 ساعات من آخر رسالة
+const FOLLOW_UP_CHECK_INTERVAL = 30 * 60 * 1000; // افحص كل 30 دقيقة
+
+const FOLLOW_UP_MESSAGE =
+    "أهلاً بيك تاني 🙋‍♂️\n" +
+    "لاحظنا إنك كنت مهتم واستفسرت، حابب نساعدك تكمل الحجز؟ لو عندك أي سؤال احنا موجودين 🌟";
+
+async function runFollowUpJob() {
+    try {
+        const res = await db.query(`
+            SELECT bot_id, customer_jid FROM customer_leads
+            WHERE booked = false
+              AND follow_up_sent = false
+              AND last_message_at < NOW() - INTERVAL '${FOLLOW_UP_AFTER_HOURS} hours'
+        `);
+
+        for (const lead of res.rows) {
+            const sock = activeBots[lead.bot_id];
+            if (!sock) continue; // البوت ده مش متصل دلوقتي، هنحاول تاني بعدين
+
+            try {
+                await sock.sendMessage(lead.customer_jid, { text: FOLLOW_UP_MESSAGE });
+                await db.query(
+                    "UPDATE customer_leads SET follow_up_sent = true WHERE bot_id = $1 AND customer_jid = $2",
+                    [lead.bot_id, lead.customer_jid]
+                );
+                console.log(`📨 اتبعتت متابعة لعميل ${lead.customer_jid} — بوت ${lead.bot_id}`);
+            } catch (e) {
+                console.error(`خطأ في إرسال متابعة لعميل ${lead.customer_jid}:`, e.message);
+            }
+        }
+    } catch (e) {
+        console.error("خطأ في job المتابعة التلقائية:", e.message);
+    }
+}
+
+setInterval(runFollowUpJob, FOLLOW_UP_CHECK_INTERVAL);
+
+// ─────────────────────────────────────────────
+// تقرير دوري لصاحب البوت — كل 24 ساعة
+// ─────────────────────────────────────────────
+const DAILY_REPORT_INTERVAL = 24 * 60 * 60 * 1000;
+
+async function sendDailyReports() {
+    try {
+        const botsRes = await db.query(
+            "SELECT id, owner_phone, client_name FROM bots WHERE owner_phone IS NOT NULL AND is_active = true"
+        );
+
+        for (const bot of botsRes.rows) {
+            const sock = activeBots[bot.id];
+            if (!sock) continue;
+
+            const statsRes = await db.query(`
+                SELECT
+                    COUNT(*)::int AS total_leads,
+                    COUNT(*) FILTER (WHERE booked = true)::int AS booked_count,
+                    COUNT(*) FILTER (WHERE booked = false)::int AS pending_count,
+                    COUNT(*) FILTER (WHERE first_seen::date = CURRENT_DATE)::int AS new_today
+                FROM customer_leads
+                WHERE bot_id = $1
+            `, [bot.id]);
+
+            const s = statsRes.rows[0];
+            const ownerJid = bot.owner_phone.replace(/\D/g, '') + '@s.whatsapp.net';
+
+            const reportText =
+                `📊 *تقرير يومي — ${bot.client_name}*\n\n` +
+                `👥 عملاء جدد اليوم: ${s.new_today}\n` +
+                `✅ حجوزات مؤكدة: ${s.booked_count}\n` +
+                `⏳ مهتمين لسه معلّقين: ${s.pending_count}\n` +
+                `📈 إجمالي العملاء: ${s.total_leads}`;
+
+            try {
+                await sock.sendMessage(ownerJid, { text: reportText });
+            } catch (e) {
+                console.error(`خطأ في إرسال تقرير لبوت ${bot.id}:`, e.message);
+            }
+        }
+    } catch (e) {
+        console.error("خطأ في job التقرير اليومي:", e.message);
+    }
+}
+
+setInterval(sendDailyReports, DAILY_REPORT_INTERVAL);
+
+// ─────────────────────────────────────────────
 // Sheet
 // ─────────────────────────────────────────────
 async function getSheetData(sheetUrl, botId) {
@@ -247,8 +422,14 @@ async function startEngine(bot) {
             const text = msg.message.conversation || msg.message.extendedTextMessage?.text;
             if (!text) return;
 
+            // ── Rate Limiting: لو العميل تجاوز الحد، نتجاهل الرسالة بهدوء
+            if (isRateLimited(botId, jid)) {
+                console.warn(`⚠️ تم تجاوز حد الرسائل — بوت ${botId} / ${jid}`);
+                return;
+            }
+
             const res = await db.query(
-                "SELECT prompt, sheet_url FROM bots WHERE id = $1",
+                "SELECT prompt, sheet_url, owner_phone, client_name FROM bots WHERE id = $1",
                 [botId]
             );
             const systemPrompt = res.rows[0]?.prompt || null;
@@ -270,6 +451,15 @@ async function startEngine(bot) {
 
             await sock.sendMessage(jid, { text: finalText });
             await saveMessage(botId, jid, text, reply);
+
+            // ── تسجيل/تحديث حالة العميل (Lead Tracking)
+            const isBooking = detectBookingIntent(text);
+            await upsertLead(botId, jid, isBooking);
+
+            // ── تنبيه صاحب البوت لو العميل عبّر عن نية حجز/طلب
+            if (isBooking) {
+                await notifyOwner(sock, botId, jid, text);
+            }
 
         } catch (err) {
             console.error("خطأ في معالجة الرسالة:", err);

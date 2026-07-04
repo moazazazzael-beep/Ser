@@ -322,11 +322,11 @@ app.post('/delete-bot', isAuthenticated, async (req, res) => {
 // ─────────────────────────────────────────────
 app.post('/update-bot-settings', isAuthenticated, async (req, res) => {
     const userId = req.session.user.id;
-    const { bot_id, prompt, sheet_url } = req.body;
+    const { bot_id, prompt, sheet_url, owner_phone } = req.body;
     try {
         await db.query(
-            "UPDATE bots SET prompt = $1, sheet_url = $2 WHERE id = $3 AND user_id = $4",
-            [prompt, sheet_url, bot_id, userId]
+            "UPDATE bots SET prompt = $1, sheet_url = $2, owner_phone = $3 WHERE id = $4 AND user_id = $5",
+            [prompt, sheet_url, owner_phone || null, bot_id, userId]
         );
         res.redirect('/dashboard');
     } catch (err) {
