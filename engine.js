@@ -41,7 +41,9 @@ const BOOKING_KEYWORDS = [
     'احجز', 'عايز احجز', 'عاوز احجز', 'حجز', 'أحجز',
     'اطلب', 'عايز اطلب', 'عاوز اطلب', 'أطلب',
     'عايز اشتري', 'عاوز اشتري', 'هاخد', 'هطلب',
-    'ابعتلي الطلب', 'اكد الطلب', 'موافق احجز'
+    'ابعتلي الطلب', 'اكد الطلب', 'موافق احجز',
+    'اشترك', 'اشتراك', 'الاشتراك', 'عايز اشترك', 'عاوز اشترك',
+    'ابغى اشترك', 'اريد الاشتراك', 'عايز ابدأ', 'عاوز ابدأ'
 ];
 
 function detectBookingIntent(text) {
@@ -51,13 +53,17 @@ function detectBookingIntent(text) {
 }
 
 async function notifyOwner(sock, botId, customerJid, customerText) {
+    console.log(`🔍 [notifyOwner] تم رصد نية حجز — بوت ${botId} — جاري التحقق من رقم صاحب البوت...`);
     try {
         const res = await db.query(
             "SELECT owner_phone, client_name FROM bots WHERE id = $1",
             [botId]
         );
         const ownerPhone = res.rows[0]?.owner_phone;
-        if (!ownerPhone) return; // مفيش رقم صاحب بوت متسجل، تجاهل بهدوء
+        if (!ownerPhone) {
+            console.log(`⚠️ [notifyOwner] مفيش رقم owner_phone مسجل لبوت ${botId} — تم التجاهل`);
+            return;
+        }
 
         const ownerJid = ownerPhone.replace(/\D/g, '') + '@s.whatsapp.net';
         const customerNumber = customerJid.split('@')[0];
@@ -70,9 +76,11 @@ async function notifyOwner(sock, botId, customerJid, customerText) {
             `💬 الرسالة: ${customerText}\n\n` +
             `_تواصل مع العميل مباشرة لتأكيد التفاصيل._`;
 
+        console.log(`📤 [notifyOwner] جاري إرسال التنبيه لـ ${ownerJid}...`);
         await sock.sendMessage(ownerJid, { text: alertText });
+        console.log(`✅ [notifyOwner] تم إرسال التنبيه بنجاح لـ ${ownerJid}`);
     } catch (e) {
-        console.error("خطأ في إرسال تنبيه صاحب البوت:", e.message);
+        console.error("❌ [notifyOwner] خطأ في إرسال تنبيه صاحب البوت:", e.message);
     }
 }
 
@@ -454,6 +462,7 @@ async function startEngine(bot) {
 
             // ── تسجيل/تحديث حالة العميل (Lead Tracking)
             const isBooking = detectBookingIntent(text);
+            console.log(`🔎 فحص نية الحجز للرسالة: "${text}" → النتيجة: ${isBooking}`);
             await upsertLead(botId, jid, isBooking);
 
             // ── تنبيه صاحب البوت لو العميل عبّر عن نية حجز/طلب
