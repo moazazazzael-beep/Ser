@@ -52,7 +52,7 @@ function detectBookingIntent(text) {
     return BOOKING_KEYWORDS.some(k => normalized.includes(k));
 }
 
-async function notifyOwner(sock, botId, customerJid, customerText) {
+async function notifyOwner(sock, botId, customerJid, customerText, matchedProduct) {
     console.log(`🔍 [notifyOwner] تم رصد نية حجز — بوت ${botId} — جاري التحقق من رقم صاحب البوت...`);
     try {
         const res = await db.query(
@@ -69,11 +69,19 @@ async function notifyOwner(sock, botId, customerJid, customerText) {
         const customerNumber = customerJid.split('@')[0];
         const botName = res.rows[0]?.client_name || 'البوت';
 
+        // ── سطر بيانات المنتج/السعر لو اتحدد منتج معين في المحادثة
+        let productLine = '';
+        if (matchedProduct) {
+            productLine = `\n📦 المنتج المطلوب: ${matchedProduct['اسم المنتج'] || '-'}`;
+            if (matchedProduct['السعر']) productLine += `\n💰 السعر: ${matchedProduct['السعر']}`;
+        }
+
         const alertText =
             `🔔 *طلب حجز جديد!*\n\n` +
             `🤖 البوت: ${botName}\n` +
-            `📱 رقم العميل: ${customerNumber}\n` +
-            `💬 الرسالة: ${customerText}\n\n` +
+            `📱 رقم العميل: ${customerNumber}` +
+            `${productLine}\n` +
+            `💬 رسالة العميل: ${customerText}\n\n` +
             `_تواصل مع العميل مباشرة لتأكيد التفاصيل._`;
 
         console.log(`📤 [notifyOwner] جاري إرسال التنبيه لـ ${ownerJid}...`);
@@ -145,9 +153,18 @@ async function runFollowUpJob() {
 setInterval(runFollowUpJob, FOLLOW_UP_CHECK_INTERVAL);
 
 // ─────────────────────────────────────────────
-// تقرير دوري لصاحب البوت — كل 24 ساعة
+// تقرير دوري لصاحب البوت — ميعاد ثابت: 12 الضهر بتوقيت القاهرة
 // ─────────────────────────────────────────────
-const DAILY_REPORT_INTERVAL = 24 * 60 * 60 * 1000;
+const REPORT_HOUR = 12; // 12 ظهرًا
+const REPORT_CHECK_INTERVAL = 5 * 60 * 1000; // نتحقق كل 5 دقايق
+let lastReportSentDate = null;
+
+function getCairoDateHour() {
+    const now = new Date();
+    const cairoHour = parseInt(now.toLocaleString('en-US', { timeZone: 'Africa/Cairo', hour: '2-digit', hour12: false }));
+    const cairoDate = now.toLocaleDateString('en-US', { timeZone: 'Africa/Cairo' });
+    return { cairoHour, cairoDate };
+}
 
 async function sendDailyReports() {
     try {
@@ -190,7 +207,14 @@ async function sendDailyReports() {
     }
 }
 
-setInterval(sendDailyReports, DAILY_REPORT_INTERVAL);
+setInterval(() => {
+    const { cairoHour, cairoDate } = getCairoDateHour();
+    if (cairoHour === REPORT_HOUR && lastReportSentDate !== cairoDate) {
+        lastReportSentDate = cairoDate;
+        console.log(`📊 حان موعد التقرير اليومي (${cairoDate} — الساعة ${REPORT_HOUR}) — جاري الإرسال...`);
+        sendDailyReports();
+    }
+}, REPORT_CHECK_INTERVAL);
 
 // ─────────────────────────────────────────────
 // Sheet
@@ -235,6 +259,16 @@ function formatSheetForAI(sheetData) {
         if (p['رابط الفيديو']) lines.push(`🎥 رابط الفيديو: ${p['رابط الفيديو']}`);
         return lines.join('\n');
     }).join('\n\n');
+}
+
+function findMatchedProduct(sheetData, customerText, aiReply) {
+    if (!sheetData?.products?.length) return null;
+    const haystack = `${customerText || ''} ${aiReply || ''}`.toLowerCase();
+    for (const product of sheetData.products) {
+        const name = product['اسم المنتج']?.toLowerCase();
+        if (name && haystack.includes(name)) return product;
+    }
+    return null;
 }
 
 function extractProductInfo(sheetData, aiReply) {
@@ -467,7 +501,8 @@ async function startEngine(bot) {
 
             // ── تنبيه صاحب البوت لو العميل عبّر عن نية حجز/طلب
             if (isBooking) {
-                await notifyOwner(sock, botId, jid, text);
+                const matchedProduct = findMatchedProduct(sheetData, text, reply);
+                await notifyOwner(sock, botId, jid, text, matchedProduct);
             }
 
         } catch (err) {
