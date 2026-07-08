@@ -180,6 +180,35 @@
             .header-actions { gap: .4rem; }
             .sub-actions { flex-direction: column; gap: .3rem; }
         }
+
+        /* ── BOTTOM NAV (Mobile App Feel) ── */
+        .wrapper { padding-bottom: 6.5rem; }
+        .bottom-nav {
+            position: fixed; bottom: 0; left: 0; right: 0; z-index: 100;
+            display: flex; justify-content: space-around; align-items: center;
+            background: rgba(10,17,32,.92); backdrop-filter: blur(16px);
+            border-top: 1px solid var(--border);
+            padding: .55rem .5rem calc(.55rem + env(safe-area-inset-bottom));
+            box-shadow: 0 -8px 30px rgba(0,0,0,.35);
+        }
+        .nav-item {
+            display: flex; flex-direction: column; align-items: center; gap: .2rem;
+            background: none; border: none; color: var(--muted); font-family: 'Cairo',sans-serif;
+            font-size: .62rem; font-weight: 700; cursor: pointer; padding: .35rem .7rem;
+            border-radius: 12px; transition: color .2s, background .2s; text-decoration: none;
+            flex: 1; max-width: 90px;
+        }
+        .nav-item i { font-size: 1.05rem; transition: transform .2s; }
+        .nav-item.active { color: var(--blue); background: rgba(59,130,246,.1); }
+        .nav-item.active i { transform: translateY(-2px); }
+        .nav-item:active i { transform: scale(.88); }
+
+        /* ── SECTION FADE-IN ON SCROLL ── */
+        .reveal { opacity: 0; transform: translateY(18px); transition: opacity .55s ease, transform .55s ease; }
+        .reveal.in-view { opacity: 1; transform: translateY(0); }
+
+        /* ── SMOOTH PAGE SCROLL ── */
+        html { scroll-behavior: smooth; }
     </style>
 </head>
 <body>
@@ -189,6 +218,7 @@
 <div class="toast" id="toast"></div>
 
 <div class="wrapper">
+    <a id="top"></a>
 
     <!-- ── HEADER ── -->
     <div class="header">
@@ -251,6 +281,7 @@
         </div>
     </div>
 
+    <a id="bots-section"></a>
     <!-- ── GLOBAL STATS ── -->
     <%
         const totalMsgs    = bots.reduce((a,b) => a + (b.stats?.total || 0), 0);
@@ -283,7 +314,7 @@
 
     <!-- ── BOTS ── -->
     <% bots.forEach((bot, index) => { %>
-    <div class="bot-card" data-bot-id="<%= bot.id %>">
+    <div class="bot-card reveal" data-bot-id="<%= bot.id %>">
 
         <!-- Bot Header -->
         <div class="bot-card-header">
@@ -444,9 +475,10 @@
     </div>
     <% }) %>
 
+    <a id="add-bot-section"></a>
     <!-- ── ADD BOT ── -->
     <% if (canAddBot) { %>
-    <div class="add-bot-card">
+    <div class="add-bot-card reveal">
         <div class="add-bot-title"><i class="fas fa-plus-circle" style="color:var(--blue);margin-left:.5rem"></i>إضافة بوت جديد</div>
         <div class="add-bot-sub">أضف بوت واتساب إضافي لنفس حسابك</div>
         <form action="/add-bot" method="POST" class="add-bot-form">
@@ -463,6 +495,13 @@
     <% } %>
 
 </div>
+
+<nav class="bottom-nav">
+    <a href="#top" class="nav-item active" data-nav="top"><i class="fas fa-house"></i>الرئيسية</a>
+    <a href="#bots-section" class="nav-item" data-nav="bots-section"><i class="fas fa-robot"></i>بوتاتي</a>
+    <a href="#add-bot-section" class="nav-item" data-nav="add-bot-section"><i class="fas fa-circle-plus"></i>إضافة</a>
+    <a href="/logout" class="nav-item" data-nav="logout"><i class="fas fa-right-from-bracket"></i>خروج</a>
+</nav>
 
 <script>
 // ── TOAST ──
@@ -544,6 +583,30 @@ async function loadChart(botId) {
 <% bots.forEach(bot => { %>
 loadChart(<%= bot.id %>);
 <% }) %>
+
+// ── REVEAL ON SCROLL ──
+const revealObserver = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('in-view'); });
+}, { threshold: 0.12 });
+document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+
+// ── ACTIVE BOTTOM NAV ON SCROLL ──
+const navSections = [
+    { id: 'top', el: document.getElementById('top') },
+    { id: 'bots-section', el: document.getElementById('bots-section') },
+    { id: 'add-bot-section', el: document.getElementById('add-bot-section') }
+].filter(s => s.el);
+
+function updateActiveNav() {
+    const scrollPos = window.scrollY + 120;
+    let current = navSections[0]?.id;
+    navSections.forEach(s => { if (s.el.offsetTop <= scrollPos) current = s.id; });
+    document.querySelectorAll('.nav-item[data-nav]').forEach(item => {
+        item.classList.toggle('active', item.dataset.nav === current);
+    });
+}
+window.addEventListener('scroll', updateActiveNav, { passive: true });
+updateActiveNav();
 
 // ── AUTO-REFRESH STATUS & QR every 15s ──
 setInterval(async () => {
