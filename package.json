@@ -22,7 +22,7 @@
     "qrcode": "^1.5.4",
     "qrcode-terminal": "^0.12.0"
   },
-  "description": "Multi-tenant SaaS platform for AI-powered WhatsApp sales bots (Baileys + Groq Llama 3.3 + PostgreSQL)",
+  "description": "Multi-tenant SaaS platform for AI-powered WhatsApp sales bots (Baileys + Groq LLMs + PostgreSQL)",
   "keywords": [
     "whatsapp",
     "chatbot",

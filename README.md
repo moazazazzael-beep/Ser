@@ -6,7 +6,7 @@ A multi-tenant SaaS platform where a business connects its WhatsApp number and g
 
 ## ✨ Features
 
-- 💬 **LLM replies** with Llama 3.3 70B via the Groq API, using a custom system prompt per bot.
+- 💬 **LLM replies** with open-weight LLMs (default `openai/gpt-oss-120b`) via the Groq API, using a custom system prompt per bot.
 - 🔁 **API-key fallback**: up to 4 Groq keys are tried in order, so one failing or rate-limited key doesn't take the bot down.
 - 🧠 **Conversation memory**: the last 20 turns per customer are stored in PostgreSQL.
 - 📊 **Grounding on business data**: products and prices are read from a Google Sheet (CSV, 5-minute cache) and injected into the prompt — a lightweight form of RAG.
@@ -27,7 +27,7 @@ flowchart LR
     RL --> IC[Intent classifier<br/>LLM + keyword fallback]
     RL --> M[(Conversation memory<br/>PostgreSQL)]
     RL --> S[Google Sheet CSV<br/>products and prices]
-    M --> L[Groq API<br/>Llama 3.3 70B<br/>+ safety rules]
+    M --> L[Groq API<br/>gpt-oss-120b<br/>+ safety rules]
     S --> L
     L -->|reply| B
     B -->|reply| C
@@ -42,7 +42,7 @@ flowchart LR
 |---|---|
 | Backend | Node.js 20, Express |
 | WhatsApp | @whiskeysockets/baileys |
-| AI | Groq API — `llama-3.3-70b-versatile` |
+| AI | Groq API — `openai/gpt-oss-120b` (configurable) |
 | Database | PostgreSQL (Neon-ready) |
 | Frontend | EJS templates (RTL Arabic UI) |
 | Security | bcrypt, helmet, express-session, express-rate-limit |
@@ -91,7 +91,7 @@ Open `http://localhost:8080`, then:
 | `SESSION_SECRET` | Required. Long random string for sessions |
 | `DATABASE_URL` | Required. PostgreSQL connection string |
 | `GROQ_API_KEY_1..4` | At least one key; the others are fallbacks |
-| `GROQ_MODEL` | Optional, default `llama-3.3-70b-versatile` |
+| `GROQ_MODEL` | Optional, default `openai/gpt-oss-120b`; set it to any chat model your Groq account lists |
 | `PORT` | Optional, default `8080` |
 | `NODE_ENV` | Set to `production` to enable secure cookies |
 
@@ -120,6 +120,7 @@ The tests cover Arabic text normalization, the keyword baseline, label parsing, 
 npm run eval:offline   # keyword baseline + injection detector, no API needed
 npm run eval           # also evaluates the LLM classifier and secret-leak resistance
 node evals/run.js --write   # additionally saves evals/results.md
+node evals/run.js --delay=6000   # slower pacing if your Groq tier returns HTTP 429
 ```
 
 Measured results for the **keyword baseline** (offline run on the dataset above):

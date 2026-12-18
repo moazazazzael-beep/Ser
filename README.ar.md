@@ -6,7 +6,7 @@
 
 ## ✨ المميزات
 
-- 💬 **ردود ذكية** بنموذج Llama 3.3 70B عبر Groq API، مع System Prompt مخصص لكل بوت.
+- 💬 **ردود ذكية** بنماذج مفتوحة المصدر (الافتراضي `openai/gpt-oss-120b`) عبر Groq API، مع System Prompt مخصص لكل بوت.
 - 🔁 **Fallback بين مفاتيح API**: يجرّب حتى 4 مفاتيح بالترتيب، فلا يتوقف البوت لو مفتاح فشل.
 - 🧠 **ذاكرة محادثة**: آخر 20 رسالة لكل عميل محفوظة في PostgreSQL.
 - 📊 **الاعتماد على بيانات النشاط**: المنتجات والأسعار تُقرأ من Google Sheet (CSV بكاش 5 دقائق) وتُضاف للـ Prompt — نسخة مبسطة من RAG.
@@ -28,7 +28,7 @@
 |---|---|
 | الخادم | Node.js 20 و Express |
 | واتساب | @whiskeysockets/baileys |
-| الذكاء الاصطناعي | Groq API — `llama-3.3-70b-versatile` |
+| الذكاء الاصطناعي | Groq API — `openai/gpt-oss-120b` (قابل للتغيير) |
 | قاعدة البيانات | PostgreSQL (متوافقة مع Neon) |
 | الواجهة | قوالب EJS (واجهة عربية RTL) |
 | الأمان | bcrypt و helmet و express-session و express-rate-limit |
@@ -61,7 +61,7 @@ node --env-file=.env server.js
 | `SESSION_SECRET` | مطلوب. نص عشوائي طويل للجلسات |
 | `DATABASE_URL` | مطلوب. رابط PostgreSQL |
 | `GROQ_API_KEY_1..4` | مفتاح واحد على الأقل، والباقي احتياطي |
-| `GROQ_MODEL` | اختياري، الافتراضي `llama-3.3-70b-versatile` |
+| `GROQ_MODEL` | اختياري، الافتراضي `openai/gpt-oss-120b`، ويمكن ضبطه لأي موديل متاح في حسابك |
 | `PORT` | اختياري، الافتراضي `8080` |
 | `NODE_ENV` | اجعله `production` لتفعيل الكوكيز الآمنة |
 

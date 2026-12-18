@@ -1,7 +1,8 @@
 // AI helpers shared by the engine, the tests and the evaluation script.
 // Kept free of WhatsApp/DB dependencies so it can be tested offline.
 
-const MODEL = process.env.GROQ_MODEL || 'llama-3.3-70b-versatile';
+// Default model; override with GROQ_MODEL (Groq rotates its model catalogue).
+const MODEL = process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
 
 // ─────────────────────────────────────────────
 // Text normalization (Arabic-friendly)
@@ -92,17 +93,32 @@ function getGroqKeys() {
 }
 
 async function callGroq(messages, apiKey, opts = {}) {
-    const axios = require('axios'); // lazy: keeps offline tests dependency-free
-    const response = await axios.post('https://api.groq.com/openai/v1/chat/completions', {
-        model: MODEL,
-        messages,
-        ...(opts.temperature !== undefined && { temperature: opts.temperature }),
-        ...(opts.max_tokens && { max_tokens: opts.max_tokens }),
-    }, {
-        headers: { 'Authorization': `Bearer ${apiKey}` },
-        timeout: opts.timeout || 15000
-    });
-    return response.data.choices[0].message.content;
+    // Uses the built-in fetch (Node 18+): no external dependency needed.
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), opts.timeout || 15000);
+    try {
+        const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+                'Authorization': `Bearer ${apiKey}`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                model: MODEL,
+                messages,
+                ...(opts.temperature !== undefined && { temperature: opts.temperature }),
+                ...(opts.max_tokens && { max_tokens: opts.max_tokens }),
+                // Reasoning models spend tokens on thinking: keep it short for fast replies.
+                ...(MODEL.includes('gpt-oss') && { reasoning_effort: 'low' }),
+            }),
+            signal: controller.signal
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        return data.choices[0].message.content;
+    } finally {
+        clearTimeout(timer);
+    }
 }
 
 // Returns the reply text, or null if no key is configured / all keys failed.
@@ -132,7 +148,7 @@ async function classifyIntent(text, { complete = chatCompletion } = {}) {
     try {
         const raw = await complete(
             [{ role: 'system', content: INTENT_PROMPT }, { role: 'user', content: String(text) }],
-            { temperature: 0, max_tokens: 5, timeout: 8000 }
+            { temperature: 0, max_tokens: 256, timeout: 15000 }
         );
         const label = parseIntentLabel(raw);
         if (label) return { intent: label, source: 'llm' };
