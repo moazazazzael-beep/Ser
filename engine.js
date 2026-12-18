@@ -4,6 +4,7 @@ const fs = require('fs');
 const axios = require('axios');
 const qrcode = require('qrcode');
 const db = require('./db');
+const { chatCompletion, classifyIntent, looksLikeInjection, SAFETY_RULES } = require('./ai');
 
 const activeBots = {};
 const sheetCache = {};
@@ -37,20 +38,7 @@ setInterval(() => {
 // ─────────────────────────────────────────────
 // Booking Intent Detection — كشف نية الحجز/الطلب
 // ─────────────────────────────────────────────
-const BOOKING_KEYWORDS = [
-    'احجز', 'عايز احجز', 'عاوز احجز', 'حجز', 'أحجز',
-    'اطلب', 'عايز اطلب', 'عاوز اطلب', 'أطلب',
-    'عايز اشتري', 'عاوز اشتري', 'هاخد', 'هطلب',
-    'ابعتلي الطلب', 'اكد الطلب', 'موافق احجز',
-    'اشترك', 'اشتراك', 'الاشتراك', 'عايز اشترك', 'عاوز اشترك',
-    'ابغى اشترك', 'اريد الاشتراك', 'عايز ابدأ', 'عاوز ابدأ'
-];
-
-function detectBookingIntent(text) {
-    if (!text) return false;
-    const normalized = text.trim().toLowerCase();
-    return BOOKING_KEYWORDS.some(k => normalized.includes(k));
-}
+// (كشف النية انتقل إلى ai.js: تصنيف بالـ LLM مع fallback للكلمات المفتاحية)
 
 async function notifyOwner(sock, botId, customerJid, customerText, matchedProduct) {
     console.log(`🔍 [notifyOwner] تم رصد نية حجز — بوت ${botId} — جاري التحقق من رقم صاحب البوت...`);
@@ -326,23 +314,13 @@ async function saveToMemory(botId, customerJid, role, content) {
 // ─────────────────────────────────────────────
 // AI — 4 Groq Keys Fallback
 // ─────────────────────────────────────────────
-async function callGroq(messages, apiKey, keyNumber) {
-    const response = await axios.post('https://api.groq.com/openai/v1/chat/completions', {
-        model: "llama-3.3-70b-versatile",
-        messages
-    }, {
-        headers: { 'Authorization': `Bearer ${apiKey}` },
-        timeout: 15000
-    });
-    return response.data.choices[0].message.content;
-}
-
 async function getAIResponse(userMessage, systemPrompt, sheetData, history) {
     const sheetText = formatSheetForAI(sheetData);
     let fullPrompt  = systemPrompt;
     if (sheetText) {
         fullPrompt += `\n\n📋 بيانات المنتجات المتاحة:\n${sheetText}\n\nتعليمات مهمة:\n- استخدم هذه البيانات للرد بدقة\n- اذكر اسم المنتج بالضبط كما هو مكتوب\n- لا ترد على أسئلة خارج نطاق بياناتك`;
     }
+    fullPrompt += SAFETY_RULES;
 
     const messages = [
         { role: "system", content: fullPrompt },
@@ -350,33 +328,7 @@ async function getAIResponse(userMessage, systemPrompt, sheetData, history) {
         { role: "user", content: userMessage }
     ];
 
-    // 4 Groq API keys — لو الأول خلص يروح للتاني
-    const groqKeys = [
-        process.env.GROQ_API_KEY_1,
-        process.env.GROQ_API_KEY_2,
-        process.env.GROQ_API_KEY_3,
-        process.env.GROQ_API_KEY_4,
-    ].filter(Boolean);
-
-    if (groqKeys.length === 0) {
-        console.error("❌ مفيش Groq API keys!");
-        return null;
-    }
-
-    for (let i = 0; i < groqKeys.length; i++) {
-        try {
-            const reply = await callGroq(messages, groqKeys[i], i + 1);
-            if (reply) {
-                if (i > 0) console.log(`✅ استخدم Groq Key ${i + 1} كـ fallback`);
-                return reply;
-            }
-        } catch (e) {
-            console.warn(`⚠️ Groq Key ${i + 1} فشل: ${e.message}`);
-        }
-    }
-
-    console.error("❌ كل الـ Groq keys خلصت أو فشلت");
-    return null;
+    return chatCompletion(messages);
 }
 
 async function saveMessage(botId, sender, message, reply) {
@@ -480,6 +432,7 @@ async function startEngine(bot) {
             const sheetUrl  = res.rows[0]?.sheet_url;
             const sheetData = await getSheetData(sheetUrl, botId);
             const history   = await getConversationHistory(botId, jid);
+            if (looksLikeInjection(text)) console.warn(`🛡️ محاولة Prompt Injection محتملة — بوت ${botId} / ${jid}`);
             const reply     = await getAIResponse(text, systemPrompt, sheetData, history);
             if (!reply) return;
 
@@ -495,8 +448,9 @@ async function startEngine(bot) {
             await saveMessage(botId, jid, text, reply);
 
             // ── تسجيل/تحديث حالة العميل (Lead Tracking)
-            const isBooking = detectBookingIntent(text);
-            console.log(`🔎 فحص نية الحجز للرسالة: "${text}" → النتيجة: ${isBooking}`);
+            const { intent, source } = await classifyIntent(text);
+            const isBooking = intent === 'booking';
+            console.log(`🔎 نية العميل: ${intent} (${source})`);
             await upsertLead(botId, jid, isBooking);
 
             // ── تنبيه صاحب البوت لو العميل عبّر عن نية حجز/طلب
